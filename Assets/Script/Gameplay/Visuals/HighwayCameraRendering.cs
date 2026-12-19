@@ -314,6 +314,11 @@ namespace YARG.Gameplay.Visuals
             AddPlayerParams(vocalTrack.transform.position, camera, 0f, float.MaxValue, 0.0f, 0f);
         }
 
+        public void SetOutputVisible(bool visible)
+        {
+            _highwaysOutput.enabled = visible;
+        }
+
         public void SetHorizontalOffsetPx(float horizontalOffsetPx)
         {
             if (_cameras.Count != 1)
