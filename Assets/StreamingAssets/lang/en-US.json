@@ -335,7 +335,24 @@
                 "Select": "That's Plenty"
             },
             "FriendlyBindingDialog": {
-                "Skip": "Skip"
+                "Skip": "Skip",
+                "BindAll": "Go Through Every Drum",
+                "Done": "Done",
+                "PickDrum": "Click a drum, then play the note you want for it.\nPlay a note that is already set to see its drum light up.",
+                "PlayNote": "{0}: play the note you want for it.",
+                "NoteSet": "{0} is now {1}.\nClick another drum, or click Done.",
+                "PlayHighlighted": "Play a note for each drum as it lights up. The 5-lane kit comes after this one.",
+                "NoNote": "not set",
+                "Drums": {
+                    "Kick": "Kick",
+                    "Snare": "Snare (red)",
+                    "HiHat": "Hi-hat (yellow cymbal)",
+                    "HighTom": "High tom (yellow)",
+                    "MiddleTom": "Middle tom (blue)",
+                    "FloorTom": "Floor tom (green)",
+                    "Ride": "Ride (blue cymbal)",
+                    "Crash": "Crash (green cymbal)"
+                }
             },
             "ReplayMenu": {
                 "EngineInconsistency": {

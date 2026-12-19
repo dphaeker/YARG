@@ -82,7 +82,7 @@ namespace YARG.Menu.Dialogs
             _lefty = parameters.lefty;
         }
 
-        public async void OnStartButtonPressed()
+        public virtual async void OnStartButtonPressed()
         {
             // If we're done, this is now a done button that should close the dialog
             if (_state == State.Done)
@@ -220,7 +220,7 @@ namespace YARG.Menu.Dialogs
             return true;
         }
 
-        private ReusableSingleButtonBindingConfig CreateButtonConfig(InputControl control)
+        protected ReusableSingleButtonBindingConfig CreateButtonConfig(InputControl control)
         {
             var path = BindingSetHelper.TrimControllerName(control, Controller);
 

@@ -5,7 +5,7 @@ using YARG.Core;
 
 namespace YARG.Menu.Dialogs
 {
-    public class EliteDrumsBindingDialog : FriendlyBindingDialog
+    public partial class EliteDrumsBindingDialog : FriendlyBindingDialog
     {
         [Header("Pro Drums")]
         [SerializeField]
@@ -22,7 +22,7 @@ namespace YARG.Menu.Dialogs
         private CurrentMode _currentMode;
 
         protected override (string initial, string complete) BindingMessages { get; set; } = (
-            "You must bind controls for both four lane and five lane mode.\nOnce you have completed this screen, the five lane binding dialog will be shown.",
+            "",
             "Binding complete.\n\nYou will still need to manually set menu navigation bindings if you have not already."
         );
 
@@ -37,10 +37,14 @@ namespace YARG.Menu.Dialogs
             _currentMode = CurrentMode.FourLaneDrums;
 
             Title.text = "MIDI Drums (Four Lane) Binding";
+
+            InitializePicker();
         }
 
         private void SetFiveLaneDrums()
         {
+            HidePicker();
+
             _currentMode = CurrentMode.FiveLaneDrums;
             _mode = GameMode.FiveLaneDrums;
 
