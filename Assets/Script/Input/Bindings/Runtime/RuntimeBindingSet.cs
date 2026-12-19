@@ -116,6 +116,27 @@ namespace YARG.Input.Bindings
             _bindings.Clear();
         }
 
+        public bool UsesControl(InputControl control)
+        {
+            foreach (var binding in _bindings)
+            {
+                bool used = binding switch
+                {
+                    RuntimeButtonBinding button   => button.Bindings.Any(i => i.Control == control),
+                    RuntimeAxisBinding axis       => axis.Bindings.Any(i => i.Control == control),
+                    RuntimeIntegerBinding integer => integer.Bindings.Any(i => i.Control == control),
+                    _                             => false
+                };
+
+                if (used)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public void UpdateBindingsForFrame(double updateTime)
         {
             // Index loop, because a binding's input can change this set mid-update and break a foreach enumerator.
