@@ -10,6 +10,7 @@ using YARG.Audio.BASS.Wasapi;
 using YARG.Core;
 using YARG.Core.Audio;
 using YARG.Core.Game;
+using YARG.Core.Input;
 using YARG.Core.Logging;
 using YARG.Gameplay;
 using YARG.Helpers;
@@ -704,6 +705,47 @@ namespace YARG.Input
                     runtimeBindings.EnableInputs();
                 }
             }
+        }
+
+        /// <summary>
+        /// Whether a menu action is being triggered by a control that the player also plays notes with,
+        /// such as a drum pad bound to both a lane and a menu direction.
+        /// </summary>
+        public bool IsMenuActionFromGameplayControl(MenuAction action)
+        {
+            bool anyShared = false;
+            bool anyPressed = false;
+
+            foreach (var (controller, menuBindings) in _activeMenuRuntimeBindings)
+            {
+                if (!_activeGameplayRuntimeBindings.TryGetValue(controller, out var gameplayBindings))
+                {
+                    continue;
+                }
+
+                foreach (var menuBinding in menuBindings)
+                {
+                    if (menuBinding.Action != (int) action || menuBinding is not RuntimeButtonBinding button)
+                    {
+                        continue;
+                    }
+
+                    foreach (var single in button.Bindings)
+                    {
+                        bool shared = gameplayBindings.UsesControl(single.Control);
+                        if (single.IsPressed && shared)
+                        {
+                            return true;
+                        }
+
+                        anyShared |= shared;
+                        anyPressed |= single.IsPressed;
+                    }
+                }
+            }
+
+            // Actions that fire on release no longer have a pressed control to check
+            return anyShared && !anyPressed;
         }
 
         private int FindSerializedIndex(InputDevice controller)

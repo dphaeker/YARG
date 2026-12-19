@@ -121,6 +121,11 @@ namespace YARG.Gameplay
                 return;
             }
 
+            if (IsPlayingNotes(ctx))
+            {
+                return;
+            }
+
             switch (ctx.Action)
             {
                 // Song speed
@@ -144,6 +149,32 @@ namespace YARG.Gameplay
                     }
                     break;
             }
+        }
+
+        /// <summary>
+        /// Controls with few inputs, such as drum kits, often have pads bound to both notes and menu actions.
+        /// Hitting one of those during a song has to play the note and nothing else.
+        /// </summary>
+        private static bool IsPlayingNotes(NavigationContext ctx)
+        {
+            if (ctx.Player == null)
+            {
+                return false;
+            }
+
+            // The navigator swaps directions for lefty flip, so swap them back to find the binding
+            var action = ctx.Action;
+            if (ctx.Player.Profile.LeftyFlip)
+            {
+                action = action switch
+                {
+                    MenuAction.Left  => MenuAction.Right,
+                    MenuAction.Right => MenuAction.Left,
+                    _                => action
+                };
+            }
+
+            return ctx.Player.DeviceInfo.IsMenuActionFromGameplayControl(action);
         }
 
         public void DisplayPracticeMenu()
