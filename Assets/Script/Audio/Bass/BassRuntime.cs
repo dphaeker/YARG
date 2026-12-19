@@ -18,6 +18,12 @@ namespace YARG.Audio.BASS
         private const Configuration BASS_CONFIG_MIXER_POSEX = (Configuration) 0x10602;
         private const int BASS_MIXER_POSEX_MILLISECONDS = 10_000;
 
+#if UNITY_EDITOR_OSX || UNITY_STANDALONE_OSX
+        // In milliseconds. BASS also accepts negative values as a sample count, but microphone capture
+        // passes this setting on as its recording period, which has to be at least 5 ms.
+        private const int MACOS_DEVICE_PERIOD = 5;
+#endif
+
         internal BassRuntime()
         {
             YargLogger.LogInfo("Initializing BASS...");
@@ -36,8 +42,17 @@ namespace YARG.Audio.BASS
             Bass.DeviceNonStop = true;
             Bass.AsyncFileBufferLength = 65536;
 
+#if UNITY_EDITOR_OSX || UNITY_STANDALONE_OSX
+            // The device buffer is always twice the device period on macOS, so the period is what sets the
+            // output latency. BASS defaults to 10 ms.
+            if (!Bass.Configure(Configuration.DevicePeriod, MACOS_DEVICE_PERIOD))
+            {
+                YargLogger.LogFormatError("Failed to set BASS device period: {0}", Bass.LastError);
+            }
+#else
             int devPeriod = Bass.GetConfig(Configuration.DevicePeriod);
             Bass.DeviceBufferLength = 2 * devPeriod;
+#endif
             Bass.UnicodeDeviceInformation = true;
             Bass.FloatingPointDSP = true;
             Bass.VistaTruePlayPosition = false;
