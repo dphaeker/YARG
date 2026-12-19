@@ -348,6 +348,11 @@ namespace YARG.Gameplay.Player
 
         private InstrumentDifficulty<TNote> OriginalNoteTrack { get; set; }
 
+        /// <summary>
+        /// All notes of the song, even those outside of the current practice section.
+        /// </summary>
+        public List<TNote> AllNotes => OriginalNoteTrack.Notes;
+
         private int _currentMultiplier;
         private int _previousMultiplier;
 

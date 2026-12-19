@@ -353,6 +353,24 @@ namespace YARG.Gameplay.HUD
 
         public void SetPlayerMenuItems(IReadOnlyList<PlayerMenuItem> items) => _playerMenu?.SetItems(items);
 
+        /// <summary>
+        /// Hides everything except for the player menu. Used when the highway itself isn't visible.
+        /// </summary>
+        public void HideHighwayElements()
+        {
+            gameObject.AddComponent<CanvasGroup>().alpha = 0f;
+
+            if (_playerMenu != null)
+            {
+                if (!_playerMenu.TryGetComponent(out CanvasGroup menuGroup))
+                {
+                    menuGroup = _playerMenu.gameObject.AddComponent<CanvasGroup>();
+                }
+
+                menuGroup.ignoreParentGroups = true;
+            }
+        }
+
         public void ForceReset()
         {
             _textNotifications.SetActive(true);

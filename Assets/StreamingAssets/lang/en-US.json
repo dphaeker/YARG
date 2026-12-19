@@ -2913,6 +2913,22 @@
                 "Name": "Show Player Name When Starting Song",
                 "Description": "If enabled, the player name and instrument icon will appear when the song starts."
             },
+            "DrumSheetMusicView": {
+                "Name": "Drum Sheet Music View",
+                "Description": "When enabled, drums are shown as a page of sheet music with a moving cursor instead of a highway. Only applies when playing alone."
+            },
+            "DrumSheetMeasuresPerLine": {
+                "Name": "Drum Sheet Measures Per Line",
+                "Description": "How many measures fit on each line of the drum sheet music. Use fewer for busier songs."
+            },
+            "DrumSheetPerfectTiming": {
+                "Name": "Drum Sheet Perfect Timing (ms)",
+                "Description": "Hits within this many milliseconds of the note get a purple circle on the drum sheet music. This doesn't affect scoring."
+            },
+            "DrumSheetCloseTiming": {
+                "Name": "Drum Sheet Close Timing (ms)",
+                "Description": "Hits within this many milliseconds of the note get a green circle on the drum sheet music. Hits further away get a yellow one, and hits that are nowhere near a note get a grey one. This doesn't affect scoring."
+            },
             "StaticVocalsMode": {
                 "Name": "Static Vocals Mode",
                 "Description": "When enabled, lyrics stay stationary on the left side of the vocal highway. When disabled, lyrics scroll across the vocal highway."
