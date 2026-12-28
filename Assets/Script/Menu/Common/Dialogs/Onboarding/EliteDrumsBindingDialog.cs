@@ -1,5 +1,7 @@
 ﻿using Cysharp.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine.UI;
 using YARG.Core;
 
@@ -73,6 +75,12 @@ namespace YARG.Menu.Dialogs
             {
                 SetFiveLaneDrums();
             }
+        }
+
+        // Skip knobs, pedals, and pressure, which kits and keyboards send along with notes
+        protected override bool CanBindControl(InputControl control)
+        {
+            return control is ButtonControl;
         }
 
         protected override bool IsKeyValid(GameMode mode, string key)

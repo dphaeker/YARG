@@ -207,8 +207,7 @@ namespace YARG.Menu.Dialogs
                     var controls = await InputControlBindingHelper.Instance.GetControl(Controller, token,
                         BindingType.Impulse);
 
-                    // Skip knobs, pedals, and pressure, which kits and keyboards send along with notes
-                    if (_selectedDrum != null && controls.OfType<ButtonControl>().FirstOrDefault() is { } note)
+                    if (_selectedDrum != null && controls.Find(CanBindControl) is ButtonControl note)
                     {
                         BindNote(_selectedDrum, note);
                     }

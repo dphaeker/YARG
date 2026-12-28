@@ -169,8 +169,11 @@ namespace YARG.Menu.Dialogs
                 {
                     _bindingTokenSource = new CancellationTokenSource();
                     highlight.gameObject.SetActive(true);
-                    possibleControls =
-                        await InputControlBindingHelper.Instance.GetControl(Controller, _bindingTokenSource.Token, action.Type);
+                    do
+                    {
+                        possibleControls = await InputControlBindingHelper.Instance.GetControl(Controller,
+                            _bindingTokenSource.Token, action.Type);
+                    } while (possibleControls.Count > 0 && !possibleControls.Exists(CanBindControl));
                 }
                 catch (OperationCanceledException)
                 {
@@ -195,7 +198,7 @@ namespace YARG.Menu.Dialogs
                     // For now we just take the first thing actuated
                     // TODO: Make that more robust; the Record interface allows for selecting from multiple options
 
-                    var control = possibleControls[0];
+                    var control = possibleControls.Find(CanBindControl);
 
                     switch (action.Type)
                     {
@@ -266,6 +269,11 @@ namespace YARG.Menu.Dialogs
                 DisplayName = control.displayName,
                 SourceLayout = Controller.layout
             };
+        }
+
+        protected virtual bool CanBindControl(InputControl control)
+        {
+            return true;
         }
 
         protected virtual bool IsKeyValid(GameMode mode, string key)
