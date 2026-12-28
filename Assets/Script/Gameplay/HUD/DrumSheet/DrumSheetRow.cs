@@ -143,8 +143,7 @@ namespace YARG.Gameplay.HUD.DrumSheet
         {
             int i = Mathf.Clamp(measureIndex - _firstMeasure, 0, Mathf.Max(0, _measureCount - 1));
             var measure = _layout.Measures[_firstMeasure + i];
-            float progress = (float) ((tick - measure.Start) / (measure.End - measure.Start));
-            return Mathf.Lerp(_beatX[i], _beatX[i + 1], progress);
+            return measure.GetCursorX(tick, _beatX[i], _barX[i + 1], _beatX[i + 1]);
         }
 
         private float GetNoteX(int i, uint tick)

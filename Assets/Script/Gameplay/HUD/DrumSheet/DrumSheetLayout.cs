@@ -45,6 +45,30 @@ namespace YARG.Gameplay.HUD.DrumSheet
 
             public bool IsEmpty = true;
             public readonly List<Group> Groups = new();
+
+            /// <summary>Where the last note is, or <see cref="Start"/> if there are none.</summary>
+            public uint LastNoteTick;
+
+            /// <summary>
+            /// Finds where the cursor should be. It lines up with every note, and only starts moving across
+            /// the empty space around the bar line after the last one.
+            /// </summary>
+            /// <param name="firstBeatX">The position of this measure's first beat.</param>
+            /// <param name="barLineX">The position of the bar line at the end of this measure.</param>
+            /// <param name="nextBeatX">The position of the next measure's first beat.</param>
+            public float GetCursorX(double tick, float firstBeatX, float barLineX, float nextBeatX)
+            {
+                double length = End - Start;
+                double lastNoteX = firstBeatX + (barLineX - firstBeatX) * ((LastNoteTick - Start) / length);
+                if (tick <= LastNoteTick)
+                {
+                    double progress = Math.Max(0, (tick - Start) / length);
+                    return (float) (firstBeatX + (barLineX - firstBeatX) * progress);
+                }
+
+                double remaining = Math.Min(1, (tick - LastNoteTick) / (End - LastNoteTick));
+                return (float) (lastNoteX + (nextBeatX - lastNoteX) * remaining);
+            }
         }
 
         // Note lengths, in quarter notes
@@ -191,6 +215,7 @@ namespace YARG.Gameplay.HUD.DrumSheet
             {
                 measure.Groups.Clear();
                 measure.IsEmpty = true;
+                measure.LastNoteTick = measure.Start;
 
                 uint groupLength = GetGroupLength(measure);
                 for (uint start = measure.Start; start < measure.End; start += groupLength)
@@ -212,7 +237,11 @@ namespace YARG.Gameplay.HUD.DrumSheet
 
                     FinishGroup(group);
                     measure.Groups.Add(group);
-                    measure.IsEmpty &= group.Onsets.Count == 0;
+                    if (group.Onsets.Count > 0)
+                    {
+                        measure.IsEmpty = false;
+                        measure.LastNoteTick = group.Onsets[^1].Tick;
+                    }
                 }
             }
         }
