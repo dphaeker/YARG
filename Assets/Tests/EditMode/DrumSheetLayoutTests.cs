@@ -32,7 +32,8 @@ namespace YARG.Tests.EditMode
 
             var type = Type.GetType("YARG.Gameplay.HUD.DrumSheet.DrumSheetLayout, Assembly-CSharp", true);
             _layout = Activator.CreateInstance(type, chart);
-            type.GetMethod("SetNotes").Invoke(_layout, new object[] { notes });
+            var sheetNotes = type.GetMethod("CreateSheetNotes").Invoke(_layout, new object[] { notes });
+            type.GetMethod("SetNotes").Invoke(_layout, new[] { sheetNotes });
             _measures = (IList) type.GetProperty("Measures").GetValue(_layout);
         }
 
