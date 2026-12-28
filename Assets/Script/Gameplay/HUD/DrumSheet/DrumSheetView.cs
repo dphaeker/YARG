@@ -5,6 +5,8 @@ using UnityEngine;
 using UnityEngine.UI;
 using YARG.Core;
 using YARG.Core.Chart;
+using YARG.Core.Game;
+using YARG.Core.Input;
 using YARG.Gameplay.Player;
 
 namespace YARG.Gameplay.HUD.DrumSheet
@@ -45,6 +47,13 @@ namespace YARG.Gameplay.HUD.DrumSheet
         private DrumSheetHits _hits;
         private List<DrumNote> _notes;
         private List<DrumNote> _playableNotes;
+        private uint _playableStart;
+        private uint _playableEnd;
+
+        // The full drum part, if the chart has one and the player has a full kit
+        private SongChart _chart;
+        private DrumSheetNotation _notation;
+        private Difficulty? _eliteDifficulty;
         private int _measuresPerRow;
 
         private Image _cursor;
@@ -80,9 +89,11 @@ namespace YARG.Gameplay.HUD.DrumSheet
         private void Initialize(SongChart chart, Instrument instrument, int measuresPerRow, double perfectWindow,
             double closeWindow)
         {
+            _chart = chart;
             _syncTrack = chart.SyncTrack;
             _measuresPerRow = Math.Max(1, measuresPerRow);
             _layout = new DrumSheetLayout(chart);
+            _notation = instrument == Instrument.FiveLaneDrums ? DrumSheetNotation.FiveLane : DrumSheetNotation.FourLane;
             if (instrument == Instrument.FourLaneDrums)
             {
                 // The difficulty can be changed during the song, so this needs all of them
@@ -106,7 +117,7 @@ namespace YARG.Gameplay.HUD.DrumSheet
                 var rowObject = new GameObject($"Row {i + 1}", typeof(RectTransform));
                 rowObject.transform.SetParent(transform, false);
                 _rows[i] = rowObject.AddComponent<DrumSheetRow>();
-                _rows[i].Initialize(_layout, _hits, instrument == Instrument.FiveLaneDrums);
+                _rows[i].Initialize(_layout, _hits, _notation);
             }
 
             var cursorObject = new GameObject("Cursor", typeof(RectTransform));
@@ -184,6 +195,11 @@ namespace YARG.Gameplay.HUD.DrumSheet
         private void OnDestroy()
         {
             _hits?.StopFollowing();
+            if (_player != null)
+            {
+                _player.InputQueued -= OnInputQueued;
+            }
+
             Destroy(_dotSprite);
             Destroy(_dotTexture);
         }
@@ -193,6 +209,13 @@ namespace YARG.Gameplay.HUD.DrumSheet
             _gameManager = gameManager;
             _player = player;
             _hits.FollowEngine(player.Engine, player.NoteTrack.Notes, gameManager.SongSpeed);
+
+            // With a full kit, show and check the full drum part instead of the colored lanes
+            if (player.Player.Profile.GameMode == GameMode.EliteDrums && !player.Player.Profile.IsBot)
+            {
+                UseEliteDrumsIfCharted(player.NoteTrack.Difficulty);
+                player.InputQueued += OnInputQueued;
+            }
 
             if (gameManager.IsPractice)
             {
@@ -212,9 +235,19 @@ namespace YARG.Gameplay.HUD.DrumSheet
 
             // In practice mode, the note track only has the notes of the current section.
             // The rest of the song should still be on the page though.
-            SetNotes(_gameManager.IsPractice ? _player.AllNotes : _player.NoteTrack.Notes);
+            if (_eliteDifficulty != null && _eliteDifficulty != _player.NoteTrack.Difficulty)
+            {
+                UseEliteDrumsIfCharted(_player.NoteTrack.Difficulty);
+            }
+
+            if (_eliteDifficulty == null)
+            {
+                SetNotes(_gameManager.IsPractice ? _player.AllNotes : _player.NoteTrack.Notes);
+            }
+
             SetPlayableNotes(_player.NoteTrack.Notes);
             _hits.FollowEngine(_player.Engine, _player.NoteTrack.Notes, _gameManager.SongSpeed);
+            _hits.UpdateEliteMisses(_player.Engine.CurrentTime, _playableStart, _playableEnd);
             SetTime(_gameManager.VisualTime);
             UpdateHeader();
             UpdateCounters();
@@ -228,10 +261,73 @@ namespace YARG.Gameplay.HUD.DrumSheet
             }
 
             _notes = notes;
-            _layout.SetNotes(notes);
+            _layout.SetNotes(_layout.CreateSheetNotes(notes));
 
             // Force the rows to be redrawn
             _lastSize = Vector2.zero;
+        }
+
+        /// <summary>
+        /// Switches to the full drum part (every drum and cymbal as itself), if the chart has one for this
+        /// difficulty. Otherwise, goes back to the engine's notes.
+        /// </summary>
+        private void UseEliteDrumsIfCharted(Difficulty difficulty)
+        {
+            var eliteNotes = GetEliteNotes(difficulty);
+            if (eliteNotes == null)
+            {
+                if (_eliteDifficulty != null)
+                {
+                    _eliteDifficulty = null;
+                    _notes = null;
+                    _playableNotes = null;
+                    SetNotation(_chart, _player.NoteTrack.Instrument == Instrument.FiveLaneDrums
+                        ? DrumSheetNotation.FiveLane
+                        : DrumSheetNotation.FourLane);
+                    _hits.UseEliteNotes(null);
+                }
+
+                return;
+            }
+
+            _eliteDifficulty = difficulty;
+            _notes = null;
+            _playableNotes = null;
+            SetNotation(_chart, DrumSheetNotation.Elite);
+            var sheetNotes = DrumSheetLayout.CreateEliteSheetNotes(eliteNotes);
+            _layout.SetNotes(sheetNotes);
+            _hits.UseEliteNotes(sheetNotes);
+            _lastSize = Vector2.zero;
+        }
+
+        private List<EliteDrumNote> GetEliteNotes(Difficulty difficulty)
+        {
+            // Expert+ only adds double kicks, which charts often leave out
+            foreach (var candidate in difficulty == Difficulty.ExpertPlus
+                ? new[] { Difficulty.ExpertPlus, Difficulty.Expert }
+                : new[] { difficulty })
+            {
+                if (_chart.EliteDrums.TryGetDifficulty(candidate, out var track) && track.Notes.Count > 0)
+                {
+                    return track.Notes;
+                }
+            }
+
+            return null;
+        }
+
+        private void SetNotation(SongChart chart, DrumSheetNotation notation)
+        {
+            _notation = notation;
+            foreach (var row in _rows)
+            {
+                row.Initialize(_layout, _hits, notation);
+            }
+        }
+
+        private void OnInputQueued(GameInput input)
+        {
+            _hits.OnEliteInput(input);
         }
 
         /// <summary>
@@ -245,9 +341,18 @@ namespace YARG.Gameplay.HUD.DrumSheet
             }
 
             _playableNotes = notes;
+            _playableStart = notes.Count > 0 ? notes[0].Tick : uint.MaxValue;
+            _playableEnd = notes.Count > 0 ? notes[^1].Tick : 0;
+            if (_eliteDifficulty != null && !_gameManager.IsPractice)
+            {
+                // The full drum part can go on longer than the colored lanes
+                _playableStart = 0;
+                _playableEnd = uint.MaxValue;
+            }
+
             foreach (var row in _rows)
             {
-                row.SetPlayableRange(notes.Count > 0 ? notes[0].Tick : uint.MaxValue, notes.Count > 0 ? notes[^1].Tick : 0);
+                row.SetPlayableRange(_playableStart, _playableEnd);
             }
         }
 

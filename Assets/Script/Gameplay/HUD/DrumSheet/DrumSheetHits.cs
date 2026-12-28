@@ -23,12 +23,12 @@ namespace YARG.Gameplay.HUD.DrumSheet
         public readonly struct Hit
         {
             /// <summary>The closest note. <c>null</c> if the hit wasn't anywhere near one.</summary>
-            public readonly DrumNote Note;
+            public readonly DrumSheetNote Note;
             public readonly int Pad;
             public readonly uint Tick;
             public readonly HitTiming Timing;
 
-            public Hit(DrumNote note, int pad, uint tick, HitTiming timing)
+            public Hit(DrumSheetNote note, int pad, uint tick, HitTiming timing)
             {
                 Note = note;
                 Pad = pad;
@@ -59,6 +59,11 @@ namespace YARG.Gameplay.HUD.DrumSheet
         private double _songSpeed = 1;
         private DrumNote _hitNote;
         private double _lastHitTime = double.MinValue;
+
+        // The full drum part, when the sheet checks hits against it
+        private List<DrumSheetNote> _eliteNotes;
+        private int _eliteMissIndex;
+        private double _lastEliteTime = double.MinValue;
 
         /// <param name="perfectWindow">The furthest a perfect hit can be from the note, in seconds.</param>
         /// <param name="closeWindow">The furthest a close hit can be from the note, in seconds.</param>
@@ -91,6 +96,11 @@ namespace YARG.Gameplay.HUD.DrumSheet
                 _engine = engine;
                 _engine.OnNoteHit += OnNoteHit;
                 _engine.OnPadHit += OnPadHit;
+
+                if (_eliteNotes != null)
+                {
+                    ResetEliteNotes(engine.CurrentTime);
+                }
             }
 
             ClearIfRestarted();
@@ -110,6 +120,12 @@ namespace YARG.Gameplay.HUD.DrumSheet
 
         private void ClearIfRestarted()
         {
+            // The full drum part keeps track of restarts itself, by the time of the inputs
+            if (_eliteNotes != null)
+            {
+                return;
+            }
+
             if (_engine.CurrentTime < _lastHitTime)
             {
                 Clear();
@@ -139,6 +155,12 @@ namespace YARG.Gameplay.HUD.DrumSheet
             var note = noteWasHit ? _hitNote : null;
             _hitNote = null;
 
+            // With the full drum part, the sheet checks the kit's own hits instead (see OnEliteInput)
+            if (_eliteNotes != null)
+            {
+                return;
+            }
+
             // Any number of hits is fine during rolls and big rock endings, so there's nothing to compare those to
             if (wasOverhitInLane || _engine.IsCodaActive || (noteWasHit && note == null))
             {
@@ -160,9 +182,13 @@ namespace YARG.Gameplay.HUD.DrumSheet
             }
 
             int pad = note != null ? _layout.GetDisplayPad(note) : GetPad(action, true);
+            AddHit(_layout.GetSheetNote(note), note?.Tick, pad, tick, timing, time);
+        }
 
+        private void AddHit(DrumSheetNote note, uint? noteTick, int pad, uint tick, HitTiming timing, double time)
+        {
             // Keep hits on the same line as their note, even if they were a bit early or late
-            int measure = _layout.FindMeasure(note?.Tick ?? tick);
+            int measure = _layout.FindMeasure(noteTick ?? tick);
             if (!_hits.TryGetValue(measure, out var hits))
             {
                 _hits.Add(measure, hits = new List<Hit>());
@@ -172,6 +198,192 @@ namespace YARG.Gameplay.HUD.DrumSheet
             _counts[(int) timing]++;
             _lastHitTime = time;
         }
+
+        #region Full drum part
+
+        /// <summary>
+        /// Checks the hits against the full drum part instead of the engine's notes, so that every drum and
+        /// cymbal counts as itself. The engine still plays and scores the song as usual.
+        /// </summary>
+        public void UseEliteNotes(List<DrumSheetNote> notes)
+        {
+            _eliteNotes = notes;
+            _eliteMissIndex = 0;
+            Clear();
+        }
+
+        public bool UsesEliteNotes => _eliteNotes != null;
+
+        /// <summary>Call for every input of an Elite Drums profile, with its time in the song.</summary>
+        public void OnEliteInput(GameInput input)
+        {
+            if (_eliteNotes == null || _engine == null || input.Axis <= 0f)
+            {
+                return;
+            }
+
+            int pad = GetElitePad(input.GetAction<EliteDrumsAction>());
+            if (pad < 0)
+            {
+                return;
+            }
+
+            double time = input.Time;
+            ResetEliteIfRestarted(time);
+            if (_engine.IsCodaActive)
+            {
+                return;
+            }
+
+            uint tick = _syncTrack.TimeToTick(Math.Max(0, time));
+            var note = FindEliteNote(pad, time);
+            HitTiming timing;
+            if (note != null)
+            {
+                note.SheetHit = true;
+                timing = GetTiming(Math.Abs(time - note.Time) / _songSpeed);
+                pad = note.Pad;
+            }
+            else
+            {
+                timing = HitTiming.Stray;
+            }
+
+            AddHit(note, note?.Tick, pad, tick, timing, time);
+        }
+
+        /// <summary>
+        /// Marks the notes that went by without being hit. Notes outside of the given ticks aren't played,
+        /// so they never count as missed.
+        /// </summary>
+        public void UpdateEliteMisses(double time, uint playableStart, uint playableEnd)
+        {
+            if (_eliteNotes == null)
+            {
+                return;
+            }
+
+            ResetEliteIfRestarted(time);
+            _lastEliteTime = time;
+
+            double window = OFF_WINDOW * _songSpeed;
+            while (_eliteMissIndex < _eliteNotes.Count && _eliteNotes[_eliteMissIndex].Time < time - window)
+            {
+                foreach (var note in _eliteNotes[_eliteMissIndex].AllNotes)
+                {
+                    note.SheetMissed = !note.SheetHit && note.Tick >= playableStart && note.Tick <= playableEnd;
+                }
+
+                _eliteMissIndex++;
+            }
+        }
+
+        private void ResetEliteIfRestarted(double time)
+        {
+            // Practice mode restarts and rewinds go back in time. Everything from there on can be played again.
+            if (time >= _lastEliteTime - 0.25)
+            {
+                return;
+            }
+
+            ResetEliteNotes(time);
+        }
+
+        private void ResetEliteNotes(double time)
+        {
+            Clear();
+            _eliteMissIndex = 0;
+            double window = OFF_WINDOW * _songSpeed;
+            foreach (var chord in _eliteNotes)
+            {
+                bool isPast = chord.Time < time - window;
+                foreach (var note in chord.AllNotes)
+                {
+                    note.SheetHit = false;
+                    note.SheetMissed = false;
+                }
+
+                if (isPast)
+                {
+                    _eliteMissIndex++;
+                }
+            }
+
+            _lastEliteTime = time;
+        }
+
+        private DrumSheetNote FindEliteNote(int pad, double time)
+        {
+            double window = OFF_WINDOW * _songSpeed;
+            DrumSheetNote closest = null;
+
+            int low = 0;
+            int high = _eliteNotes.Count;
+            while (low < high)
+            {
+                int middle = (low + high) / 2;
+                if (_eliteNotes[middle].Time < time - window)
+                {
+                    low = middle + 1;
+                }
+                else
+                {
+                    high = middle;
+                }
+            }
+
+            for (int index = low; index < _eliteNotes.Count && _eliteNotes[index].Time <= time + window; index++)
+            {
+                foreach (var note in _eliteNotes[index].AllNotes)
+                {
+                    double distance = Math.Abs(note.Time - time);
+                    if (IsSameDrum(note.Pad, pad) && !note.SheetHit && distance <= window &&
+                        (closest == null || distance < Math.Abs(closest.Time - time)))
+                    {
+                        closest = note;
+                    }
+                }
+            }
+
+            return closest;
+        }
+
+        private static bool IsSameDrum(int written, int played)
+        {
+            if (written == played)
+            {
+                return true;
+            }
+
+            // Kits often have only one crash, and charts don't agree on which side a crash is on
+            static bool IsCrash(int pad) => pad is (int) EliteDrumNote.EliteDrumPad.LeftCrash
+                or (int) EliteDrumNote.EliteDrumPad.RightCrash;
+            return IsCrash(written) && IsCrash(played);
+        }
+
+        /// <returns>The pad that was hit, or -1 for inputs that aren't the full kit's own.</returns>
+        private static int GetElitePad(EliteDrumsAction action)
+        {
+            return (int) (action switch
+            {
+                EliteDrumsAction.Kick             => EliteDrumNote.EliteDrumPad.Kick,
+                EliteDrumsAction.EliteStomp       => EliteDrumNote.EliteDrumPad.HatPedal,
+                EliteDrumsAction.EliteSplash      => EliteDrumNote.EliteDrumPad.HatPedal,
+                EliteDrumsAction.EliteSnare       => EliteDrumNote.EliteDrumPad.Snare,
+                EliteDrumsAction.EliteClosedHiHat => EliteDrumNote.EliteDrumPad.HiHat,
+                EliteDrumsAction.EliteSizzleHiHat => EliteDrumNote.EliteDrumPad.HiHat,
+                EliteDrumsAction.EliteOpenHiHat   => EliteDrumNote.EliteDrumPad.HiHat,
+                EliteDrumsAction.EliteLeftCrash   => EliteDrumNote.EliteDrumPad.LeftCrash,
+                EliteDrumsAction.EliteTom1        => EliteDrumNote.EliteDrumPad.Tom1,
+                EliteDrumsAction.EliteTom2        => EliteDrumNote.EliteDrumPad.Tom2,
+                EliteDrumsAction.EliteTom3        => EliteDrumNote.EliteDrumPad.Tom3,
+                EliteDrumsAction.EliteRide        => EliteDrumNote.EliteDrumPad.Ride,
+                EliteDrumsAction.EliteRightCrash  => EliteDrumNote.EliteDrumPad.RightCrash,
+                _                                 => (EliteDrumNote.EliteDrumPad) (-1)
+            });
+        }
+
+        #endregion
 
         /// <returns>The closest note that hasn't been played yet, or <c>null</c> if there is none nearby.</returns>
         private DrumNote FindAttemptedNote(int pad, double time)

@@ -1023,6 +1023,15 @@ namespace YARG.Gameplay.Player
             return false;
         }
 
+        /// <summary>Every input given to the engine, with its time in the song.</summary>
+        public event Action<GameInput> InputQueued;
+
+        protected override void OnInputQueued(GameInput input)
+        {
+            base.OnInputQueued(input);
+            InputQueued?.Invoke(input);
+        }
+
         private void PlayDrumSoundEffect(DrumsAction action, float velocity)
         {
             int actionIndex = (int) action;

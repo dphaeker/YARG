@@ -51,7 +51,7 @@ namespace YARG.Gameplay.HUD.DrumSheet
 
         private DrumSheetLayout _layout;
         private DrumSheetHits _hits;
-        private bool _isFiveLane;
+        private DrumSheetNotation _notation;
         private int _firstMeasure;
         private int _measureCount;
 
@@ -69,11 +69,11 @@ namespace YARG.Gameplay.HUD.DrumSheet
 
         public int System { get; private set; } = -1;
 
-        public void Initialize(DrumSheetLayout layout, DrumSheetHits hits, bool isFiveLane)
+        public void Initialize(DrumSheetLayout layout, DrumSheetHits hits, DrumSheetNotation notation)
         {
             _layout = layout;
             _hits = hits;
-            _isFiveLane = isFiveLane;
+            _notation = notation;
             raycastTarget = false;
         }
 
@@ -420,7 +420,7 @@ namespace YARG.Gameplay.HUD.DrumSheet
                 var stemColor = IsPlayable(onset) ? InkColor : GrayColor;
                 float stemX = x + (HEAD_HALF_WIDTH - 0.07f) * _space;
 
-                int lowest = DrawHeads(onset, x);
+                int lowest = DrawHeads(group, onset, x);
                 DrawRect(stemX - stemThickness / 2f, GetStepY(lowest), stemX + stemThickness / 2f, beamY, stemColor);
 
                 bool hasPrevious = i > 0 && onsets[i - 1].Flags > 0;
@@ -455,12 +455,12 @@ namespace YARG.Gameplay.HUD.DrumSheet
         }
 
         /// <returns>The staff step of the lowest note.</returns>
-        private int DrawHeads(DrumSheetLayout.Onset onset, float x)
+        private int DrawHeads(DrumSheetLayout.Group group, DrumSheetLayout.Onset onset, float x)
         {
             int lowest = int.MaxValue;
             foreach (var note in onset.Note.AllNotes)
             {
-                var (step, isCymbal) = GetStaffPosition(_layout.GetDisplayPad(note));
+                var (step, isCymbal) = GetStaffPosition(note.Pad);
                 lowest = Mathf.Min(lowest, step);
 
                 // Neighboring notes don't fit on the same side of the stem
@@ -472,6 +472,14 @@ namespace YARG.Gameplay.HUD.DrumSheet
 
                 var center = new Vector2(headX, GetStepY(step));
                 var headColor = !IsPlayable(onset) ? GrayColor : note.WasMissed ? MissColor : InkColor;
+
+                if (step <= -2)
+                {
+                    // Ledger line below the staff
+                    float thickness = 0.12f * _space;
+                    DrawRect(center.x - _space, GetStepY(-2) - thickness / 2f, center.x + _space, GetStepY(-2) + thickness / 2f,
+                        InkColor);
+                }
 
                 if (step >= 10)
                 {
@@ -507,6 +515,14 @@ namespace YARG.Gameplay.HUD.DrumSheet
                         0.14f * _space, InkColor);
                 }
 
+                if (note.IsOpenHiHat)
+                {
+                    // Open hi-hat: a small circle above the beam
+                    float ringY = GetStepY(GetBeamStep(group) + 1.3f);
+                    float ringRadius = 0.42f * _space;
+                    DrawRing(new Vector2(headX, ringY), ringRadius, 0.12f * _space, headColor);
+                }
+
                 if (onset.Dotted)
                 {
                     // Dots always go in a space, never on a line
@@ -527,13 +543,13 @@ namespace YARG.Gameplay.HUD.DrumSheet
             DrawLine(middle, bottom, 0.13f * _space, parenthesisColor);
         }
 
-        private bool IsShifted(DrumNote chord, int step)
+        private bool IsShifted(DrumSheetNote chord, int step)
         {
             bool hasBelow = false;
             bool hasTwoBelow = false;
             foreach (var note in chord.AllNotes)
             {
-                int other = GetStaffPosition(_layout.GetDisplayPad(note)).Step;
+                int other = GetStaffPosition(note.Pad).Step;
                 hasBelow |= other == step - 1;
                 hasTwoBelow |= other == step - 2;
             }
@@ -549,7 +565,7 @@ namespace YARG.Gameplay.HUD.DrumSheet
             {
                 foreach (var note in onset.Note.AllNotes)
                 {
-                    highest = Mathf.Max(highest, GetStaffPosition(_layout.GetDisplayPad(note)).Step);
+                    highest = Mathf.Max(highest, GetStaffPosition(note.Pad).Step);
                 }
             }
 
@@ -561,7 +577,26 @@ namespace YARG.Gameplay.HUD.DrumSheet
         /// </returns>
         private (int Step, bool IsCymbal) GetStaffPosition(int pad)
         {
-            if (_isFiveLane)
+            if (_notation == DrumSheetNotation.Elite)
+            {
+                // Standard drum notation: cymbals as x above the staff, toms in the spaces and lines around the snare
+                return (EliteDrumNote.EliteDrumPad) pad switch
+                {
+                    EliteDrumNote.EliteDrumPad.HatPedal   => (-1, true),
+                    EliteDrumNote.EliteDrumPad.Kick       => (1, false),
+                    EliteDrumNote.EliteDrumPad.Snare      => (5, false),
+                    EliteDrumNote.EliteDrumPad.HiHat      => (9, true),
+                    EliteDrumNote.EliteDrumPad.LeftCrash  => (10, true),
+                    EliteDrumNote.EliteDrumPad.Tom1       => (7, false),
+                    EliteDrumNote.EliteDrumPad.Tom2       => (6, false),
+                    EliteDrumNote.EliteDrumPad.Tom3       => (3, false),
+                    EliteDrumNote.EliteDrumPad.Ride       => (8, true),
+                    EliteDrumNote.EliteDrumPad.RightCrash => (11, true),
+                    _                                     => (1, false)
+                };
+            }
+
+            if (_notation == DrumSheetNotation.FiveLane)
             {
                 return (FiveLaneDrumPad) pad switch
                 {
@@ -611,6 +646,18 @@ namespace YARG.Gameplay.HUD.DrumSheet
             _points.Add(to + normal);
             _points.Add(from + normal);
             FillPoints(fill);
+        }
+
+        private void DrawRing(Vector2 center, float radius, float thickness, Color fill)
+        {
+            const int SEGMENTS = 16;
+            for (int i = 0; i < SEGMENTS; i++)
+            {
+                float from = i * Mathf.PI * 2f / SEGMENTS;
+                float to = (i + 1.15f) * Mathf.PI * 2f / SEGMENTS;
+                DrawLine(center + new Vector2(Mathf.Cos(from), Mathf.Sin(from)) * radius,
+                    center + new Vector2(Mathf.Cos(to), Mathf.Sin(to)) * radius, thickness, fill);
+            }
         }
 
         private void DrawEllipse(Vector2 center, float halfWidth, float halfHeight, float degrees, Color fill)

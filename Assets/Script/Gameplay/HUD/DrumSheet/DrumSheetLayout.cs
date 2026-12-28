@@ -12,7 +12,7 @@ namespace YARG.Gameplay.HUD.DrumSheet
         public class Onset
         {
             public uint Tick;
-            public DrumNote Note;
+            public DrumSheetNote Note;
 
             /// <summary>Number of flags/beams: 0 = quarter or longer, 1 = eighth, 2 = sixteenth...</summary>
             public int Flags;
@@ -89,6 +89,9 @@ namespace YARG.Gameplay.HUD.DrumSheet
         // The cymbals in the chart, by tick and the pad they have without pro drums
         private readonly Dictionary<(uint Tick, int Pad), int> _cymbals = new();
 
+        // The sheet note made for each of the engine's notes
+        private readonly Dictionary<DrumNote, DrumSheetNote> _sheetNotes = new();
+
         public List<Measure> Measures { get; } = new();
 
         public DrumSheetLayout(SongChart chart)
@@ -128,6 +131,106 @@ namespace YARG.Gameplay.HUD.DrumSheet
         public int GetDisplayPad(DrumNote note)
         {
             return _cymbals.TryGetValue((note.Tick, note.Pad), out int cymbal) ? cymbal : note.Pad;
+        }
+
+        /// <summary>
+        /// Makes sheet notes for the engine's notes. Hits on them are reported by the engine.
+        /// </summary>
+        public List<DrumSheetNote> CreateSheetNotes(List<DrumNote> notes)
+        {
+            var sheetNotes = new List<DrumSheetNote>(notes.Count);
+            foreach (var chord in notes)
+            {
+                DrumSheetNote parent = null;
+                foreach (var note in chord.AllNotes)
+                {
+                    if (!_sheetNotes.TryGetValue(note, out var sheetNote))
+                    {
+                        sheetNote = new DrumSheetNote
+                        {
+                            Tick = note.Tick,
+                            Time = note.Time,
+                            Pad = GetDisplayPad(note),
+                            IsGhost = note.IsGhost,
+                            IsAccent = note.IsAccent,
+                            Source = note
+                        };
+                        _sheetNotes.Add(note, sheetNote);
+                        if (parent == null)
+                        {
+                            parent = sheetNote;
+                        }
+                        else
+                        {
+                            parent.AddChildNote(sheetNote);
+                        }
+                    }
+                    else
+                    {
+                        parent ??= sheetNote.ParentOrSelf;
+                    }
+                }
+
+                if (parent != null)
+                {
+                    sheetNotes.Add(parent);
+                }
+            }
+
+            return sheetNotes;
+        }
+
+        /// <returns>The sheet note made for one of the engine's notes, or <c>null</c>.</returns>
+        public DrumSheetNote GetSheetNote(DrumNote note)
+        {
+            return note != null && _sheetNotes.TryGetValue(note, out var sheetNote) ? sheetNote : null;
+        }
+
+        /// <summary>
+        /// Makes sheet notes for the full drum part. The engine doesn't play these, so the sheet checks
+        /// the hits on them itself.
+        /// </summary>
+        public static List<DrumSheetNote> CreateEliteSheetNotes(List<EliteDrumNote> notes)
+        {
+            var sheetNotes = new List<DrumSheetNote>(notes.Count);
+            foreach (var chord in notes)
+            {
+                DrumSheetNote parent = null;
+                foreach (var note in chord.AllNotes)
+                {
+                    // Invisible hi-hat pedal notes only close the hi-hat, and aren't played
+                    if (note.Pad == (int) EliteDrumNote.EliteDrumPad.HatPedal && note.IsInvisibleTerminator)
+                    {
+                        continue;
+                    }
+
+                    var sheetNote = new DrumSheetNote
+                    {
+                        Tick = note.Tick,
+                        Time = note.Time,
+                        Pad = note.Pad,
+                        IsGhost = note.IsGhost,
+                        IsAccent = note.IsAccent,
+                        IsOpenHiHat = note.Pad == (int) EliteDrumNote.EliteDrumPad.HiHat && note.IsOpen
+                    };
+
+                    if (parent == null)
+                    {
+                        parent = sheetNote;
+                    }
+                    else
+                    {
+                        parent.AddChildNote(sheetNote);
+                    }
+                }
+
+                if (parent != null)
+                {
+                    sheetNotes.Add(parent);
+                }
+            }
+
+            return sheetNotes;
         }
 
         private static int GetTom(int pad)
@@ -208,7 +311,7 @@ namespace YARG.Gameplay.HUD.DrumSheet
             return low;
         }
 
-        public void SetNotes(List<DrumNote> notes)
+        public void SetNotes(List<DrumSheetNote> notes)
         {
             int noteIndex = 0;
             foreach (var measure in Measures)
