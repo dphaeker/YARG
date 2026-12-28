@@ -1020,7 +1020,90 @@ namespace YARG.Gameplay.Player
 
         protected override bool InterceptInput(ref GameInput input)
         {
+            if (Player.Profile.GameMode == GameMode.EliteDrums && input.Axis > 0f &&
+                NoteTrack.Instrument == Instrument.ProDrums)
+            {
+                input = RetargetTomHit(input);
+            }
+
             return false;
+        }
+
+        /// <summary>
+        /// With a real kit, any tom counts for any tom: kits don't have the same toms as the chart.
+        /// A tom hit goes to the tom note that is closest to it, unless its own tom has a note there.
+        /// </summary>
+        private GameInput RetargetTomHit(GameInput input)
+        {
+            var action = input.GetAction<EliteDrumsAction>();
+            var hitPad = action switch
+            {
+                EliteDrumsAction.FourLaneYellowDrum => FourLaneDrumPad.YellowDrum,
+                EliteDrumsAction.FourLaneBlueDrum   => FourLaneDrumPad.BlueDrum,
+                EliteDrumsAction.FourLaneGreenDrum  => FourLaneDrumPad.GreenDrum,
+                _                                   => FourLaneDrumPad.Kick
+            };
+
+            if (hitPad == FourLaneDrumPad.Kick || Engine == null)
+            {
+                return input;
+            }
+
+            var notes = NoteTrack.Notes;
+            var hitWindow = Engine.BaseParameters.HitWindow;
+            DrumNote closest = null;
+
+            // Start a little before the engine's current note, since late hits can still count for it
+            int start = Math.Max(0, Engine.NoteIndex - 4);
+            for (int i = start; i < notes.Count; i++)
+            {
+                var chord = notes[i];
+                double window = hitWindow.CalculateHitWindow(Engine.GetAverageNoteDistance(chord));
+                if (input.Time < chord.Time + hitWindow.GetFrontEnd(window))
+                {
+                    break;
+                }
+
+                if (input.Time > chord.Time + hitWindow.GetBackEnd(window))
+                {
+                    continue;
+                }
+
+                foreach (var note in chord.AllNotes)
+                {
+                    if (note.WasHit || note.WasMissed ||
+                        (FourLaneDrumPad) note.Pad is not (FourLaneDrumPad.YellowDrum or FourLaneDrumPad.BlueDrum
+                            or FourLaneDrumPad.GreenDrum))
+                    {
+                        continue;
+                    }
+
+                    if ((FourLaneDrumPad) note.Pad == hitPad)
+                    {
+                        // Its own tom has a note right here
+                        return input;
+                    }
+
+                    if (closest == null || Math.Abs(note.Time - input.Time) < Math.Abs(closest.Time - input.Time))
+                    {
+                        closest = note;
+                    }
+                }
+            }
+
+            if (closest == null)
+            {
+                return input;
+            }
+
+            var newAction = (FourLaneDrumPad) closest.Pad switch
+            {
+                FourLaneDrumPad.YellowDrum => EliteDrumsAction.FourLaneYellowDrum,
+                FourLaneDrumPad.BlueDrum   => EliteDrumsAction.FourLaneBlueDrum,
+                _                          => EliteDrumsAction.FourLaneGreenDrum
+            };
+
+            return GameInput.Create(input.Time, newAction, input.Axis);
         }
 
         /// <summary>Every input given to the engine, with its time in the song.</summary>

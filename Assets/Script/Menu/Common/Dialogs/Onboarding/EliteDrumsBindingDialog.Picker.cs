@@ -24,7 +24,7 @@ namespace YARG.Menu.Dialogs
         private const float KIT_SCALE = 1.55f;
 
         private static readonly Vector2 _kitOffset    = new(-330f, 35f);
-        private static readonly Vector2 _listPosition = new(370f, 35f);
+        private static readonly Vector2 _listPosition = new(370f, 65f);
         private static readonly Vector2 _rowSize      = new(700f, 62f);
 
         private static readonly Color _rowColor         = new(1f, 1f, 1f, 0.06f);
@@ -48,30 +48,40 @@ namespace YARG.Menu.Dialogs
 
             public string Name => Localize.Key(LOCALIZATION_PREFIX, "Drums", NameKey);
 
-            public Drum(string actionKey, string nameKey, Rect area)
+            public Drum(string actionKey, string nameKey, Rect area, params int[] standardNotes)
             {
                 ActionKey = actionKey;
                 NameKey = nameKey;
                 Area = area;
+                StandardNotes = standardNotes;
             }
+
+            // The General MIDI notes that Roland, Alesis, Yamaha and most other kits send for every zone of this drum
+            public readonly int[] StandardNotes;
         }
 
         private readonly List<Drum> _drums = new()
         {
-            new(ActionStrings.DRUMS_KICK,          "Kick",      Rect.MinMaxRect(0.290f, 0.117f, 0.460f, 0.282f)),
-            new(ActionStrings.ELITE_DRUMS_4L_RED,  "Snare",     Rect.MinMaxRect(0.050f, 0.507f, 0.232f, 0.682f)),
-            new(ActionStrings.ELITE_DRUMS_4L_YCYM, "HiHat",     Rect.MinMaxRect(0.137f, 0.798f, 0.435f, 0.938f)),
-            new(ActionStrings.ELITE_DRUMS_4L_YTOM, "HighTom",   Rect.MinMaxRect(0.272f, 0.584f, 0.454f, 0.760f)),
-            new(ActionStrings.ELITE_DRUMS_4L_BTOM, "MiddleTom", Rect.MinMaxRect(0.483f, 0.527f, 0.665f, 0.702f)),
-            new(ActionStrings.ELITE_DRUMS_4L_GTOM, "FloorTom",  Rect.MinMaxRect(0.603f, 0.356f, 0.786f, 0.531f)),
-            new(ActionStrings.ELITE_DRUMS_4L_BCYM, "Ride",      Rect.MinMaxRect(0.544f, 0.849f, 0.842f, 0.988f)),
-            new(ActionStrings.ELITE_DRUMS_4L_GCYM, "Crash",     Rect.MinMaxRect(0.687f, 0.676f, 0.985f, 0.815f)),
+            new(ActionStrings.DRUMS_KICK,          "Kick",      Rect.MinMaxRect(0.290f, 0.117f, 0.460f, 0.282f), 35, 36),
+            new(ActionStrings.ELITE_DRUMS_4L_RED,  "Snare",     Rect.MinMaxRect(0.050f, 0.507f, 0.232f, 0.682f), 37, 38, 39, 40),
+            new(ActionStrings.ELITE_DRUMS_4L_YCYM, "HiHat",     Rect.MinMaxRect(0.137f, 0.798f, 0.435f, 0.938f), 42, 22, 46, 26),
+            new(ActionStrings.ELITE_DRUMS_4L_YTOM, "HighTom",   Rect.MinMaxRect(0.272f, 0.584f, 0.454f, 0.760f), 48, 50),
+            new(ActionStrings.ELITE_DRUMS_4L_BTOM, "MiddleTom", Rect.MinMaxRect(0.483f, 0.527f, 0.665f, 0.702f), 45, 47),
+            new(ActionStrings.ELITE_DRUMS_4L_GTOM, "FloorTom",  Rect.MinMaxRect(0.603f, 0.356f, 0.786f, 0.531f), 43, 58, 41, 39),
+            new(ActionStrings.ELITE_DRUMS_4L_BCYM, "Ride",      Rect.MinMaxRect(0.544f, 0.849f, 0.842f, 0.988f), 51, 59, 53),
+            new(ActionStrings.ELITE_DRUMS_4L_GCYM, "Crash",     Rect.MinMaxRect(0.687f, 0.676f, 0.985f, 0.815f), 49, 55, 57, 52),
         };
 
         private CancellationTokenSource _pickerTokenSource;
 
+        private readonly List<Button> _otherButtons = new();
+
         private GameObject _drumList;
         private Drum       _selectedDrum;
+
+        // The first note played for a selected drum replaces its notes, and the ones after that are added to it,
+        // since a drum can send a different note for each zone (bow, edge, rim, open or closed hi-hat...)
+        private bool _addToSelectedDrum;
         private bool       _pickerActive;
         private bool       _listening;
 
@@ -101,6 +111,14 @@ namespace YARG.Menu.Dialogs
                 CreateListRow(drum, ((_drums.Count - 1) / 2f - i) * (_rowSize.y + 8f));
             }
 
+            // One click for the notes most kits send, with every zone of each drum
+            var standard = CreateButton(null, _drumList.transform,
+                new Vector2(0f, ((_drums.Count - 1) / 2f - _drums.Count) * (_rowSize.y + 8f) - 8f), _rowSize,
+                UseStandardNotes);
+            standard.color = _rowSelectedColor;
+            var standardLabel = CreateLabel(standard.transform, TextAlignmentOptions.Center, 24f);
+            standardLabel.text = Localize.Key(LOCALIZATION_PREFIX, "UseStandardNotes");
+
             RefreshDrums();
         }
 
@@ -113,7 +131,7 @@ namespace YARG.Menu.Dialogs
             var imageSize = spriteSize * Mathf.Min(kit.rect.width / spriteSize.x, kit.rect.height / spriteSize.y);
 
             var image = CreateButton(drum, kit, (drum.Area.center - Vector2.one / 2f) * imageSize,
-                drum.Area.size * imageSize);
+                drum.Area.size * imageSize, () => SelectDrum(drum));
             image.color = Color.clear;
 
             drum.KitLabel = CreateLabel(image.transform, TextAlignmentOptions.Center, 4f);
@@ -133,7 +151,7 @@ namespace YARG.Menu.Dialogs
 
         private void CreateListRow(Drum drum, float y)
         {
-            drum.Row = CreateButton(drum, _drumList.transform, new Vector2(0f, y), _rowSize);
+            drum.Row = CreateButton(drum, _drumList.transform, new Vector2(0f, y), _rowSize, () => SelectDrum(drum));
 
             var name = CreateLabel(drum.Row.transform, TextAlignmentOptions.Left, 24f);
             name.text = drum.Name;
@@ -141,9 +159,10 @@ namespace YARG.Menu.Dialogs
             drum.ListLabel = CreateLabel(drum.Row.transform, TextAlignmentOptions.Right, 24f);
         }
 
-        private Image CreateButton(Drum drum, Transform parent, Vector2 position, Vector2 size)
+        private Image CreateButton(Drum drum, Transform parent, Vector2 position, Vector2 size, Action onClick)
         {
-            var buttonObject = new GameObject(drum.NameKey, typeof(RectTransform), typeof(Image), typeof(Button));
+            var buttonObject = new GameObject(drum?.NameKey ?? "Standard Notes", typeof(RectTransform), typeof(Image),
+                typeof(Button));
 
             var rect = (RectTransform) buttonObject.transform;
             rect.SetParent(parent, false);
@@ -153,8 +172,15 @@ namespace YARG.Menu.Dialogs
             var button = buttonObject.GetComponent<Button>();
             button.transition = Selectable.Transition.None;
             button.navigation = new UnityEngine.UI.Navigation { mode = UnityEngine.UI.Navigation.Mode.None };
-            button.onClick.AddListener(() => SelectDrum(drum));
-            drum.Buttons.Add(button);
+            button.onClick.AddListener(() => onClick());
+            if (drum != null)
+            {
+                drum.Buttons.Add(button);
+            }
+            else
+            {
+                _otherButtons.Add(button);
+            }
 
             return buttonObject.GetComponent<Image>();
         }
@@ -187,6 +213,7 @@ namespace YARG.Menu.Dialogs
             }
 
             _selectedDrum = drum;
+            _addToSelectedDrum = false;
             Message.text = Localize.KeyFormat((LOCALIZATION_PREFIX, "PlayNote"), drum.Name);
 
             // If it's already listening, the next note simply goes to the newly selected drum
@@ -239,13 +266,53 @@ namespace YARG.Menu.Dialogs
             }
 
             var drumBinding = GetBinding(drum);
-            drumBinding.ClearBindings();
+            if (!_addToSelectedDrum)
+            {
+                drumBinding.ClearBindings();
+            }
+
             drumBinding.AddBinding(new ReusableSingleButtonBinding(config));
 
-            _selectedDrum = null;
+            // Keep listening, so the other zones of the same drum can be added
+            _addToSelectedDrum = true;
             RefreshDrums();
 
-            Message.text = Localize.KeyFormat((LOCALIZATION_PREFIX, "NoteSet"), drum.Name, GetNoteName(note));
+            Message.text = Localize.KeyFormat((LOCALIZATION_PREFIX, "NoteSet"), drum.Name,
+                string.Join(", ", drum.Controls.Select(GetNoteName)));
+        }
+
+        private void UseStandardNotes()
+        {
+            if (!_pickerActive)
+            {
+                return;
+            }
+
+            _selectedDrum = null;
+
+            var set = new List<string>();
+            foreach (var drum in _drums)
+            {
+                var binding = GetBinding(drum);
+                binding.ClearBindings();
+
+                foreach (int number in drum.StandardNotes)
+                {
+                    // A note on one drum isn't also put on another (39 is a hand clap or a low floor tom)
+                    if (_drums.TakeWhile(i => i != drum).Any(i => i.StandardNotes.Contains(number)))
+                    {
+                        continue;
+                    }
+
+                    if (Controller.TryGetChildControl($"note{number:000}") is ButtonControl note)
+                    {
+                        binding.AddBinding(new ReusableSingleButtonBinding(CreateButtonConfig(note)));
+                    }
+                }
+            }
+
+            RefreshDrums();
+            Message.text = Localize.Key(LOCALIZATION_PREFIX, "StandardNotesSet");
         }
 
         private ReusableButtonBinding GetBinding(Drum drum)
@@ -329,6 +396,11 @@ namespace YARG.Menu.Dialogs
                 {
                     button.interactable = false;
                 }
+            }
+
+            foreach (var button in _otherButtons)
+            {
+                button.interactable = false;
             }
 
             // The notes are about to change without the labels being told

@@ -228,7 +228,17 @@ namespace YARG.Gameplay.HUD.DrumSheet
                 return;
             }
 
+            // One hit on a kit can come in as both an Elite Drums action and a 4-lane one. The second of those
+            // may only hit a note in the same chord (two crashes at once), never the next note on that drum.
             double time = input.Time;
+            int group = GetDrumGroup(pad);
+            bool isFourLane = input.GetAction<EliteDrumsAction>() >= EliteDrumsAction.FourLaneRedDrum;
+            bool maybeSameHit = _lastInputGroup == group && _lastInputWasFourLane != isFourLane &&
+                Math.Abs(time - _lastInputTime) < SAME_HIT_TIME;
+
+            _lastInputGroup = group;
+            _lastInputWasFourLane = isFourLane;
+            _lastInputTime = time;
             ResetEliteIfRestarted(time);
             if (_engine.IsCodaActive)
             {
@@ -237,6 +247,15 @@ namespace YARG.Gameplay.HUD.DrumSheet
 
             uint tick = _syncTrack.TimeToTick(Math.Max(0, time));
             var note = FindEliteNote(pad, time);
+            if (maybeSameHit)
+            {
+                if (note == null || _lastMatchedNote == null || note.Tick != _lastMatchedNote.Tick)
+                {
+                    return;
+                }
+            }
+
+            _lastMatchedNote = note;
             HitTiming timing;
             if (note != null)
             {
@@ -292,6 +311,9 @@ namespace YARG.Gameplay.HUD.DrumSheet
         private void ResetEliteNotes(double time)
         {
             Clear();
+            _lastInputGroup = -1;
+            _lastInputTime = double.MinValue;
+            _lastMatchedNote = null;
             _eliteMissIndex = 0;
             double window = OFF_WINDOW * _songSpeed;
             foreach (var chord in _eliteNotes)
@@ -348,17 +370,32 @@ namespace YARG.Gameplay.HUD.DrumSheet
             return closest;
         }
 
+        // Inputs this close together are the same hit
+        private const double SAME_HIT_TIME = 0.002;
+
+        private int _lastInputGroup = -1;
+        private bool _lastInputWasFourLane;
+        private DrumSheetNote _lastMatchedNote;
+        private double _lastInputTime = double.MinValue;
+
+        /// <summary>
+        /// Any tom counts for any tom, and any crash for any crash: kits don't have the same toms and cymbals
+        /// as the chart. Every zone of the hi-hat already comes in as the hi-hat.
+        /// </summary>
         private static bool IsSameDrum(int written, int played)
         {
-            if (written == played)
-            {
-                return true;
-            }
+            return GetDrumGroup(written) == GetDrumGroup(played);
+        }
 
-            // Kits often have only one crash, and charts don't agree on which side a crash is on
-            static bool IsCrash(int pad) => pad is (int) EliteDrumNote.EliteDrumPad.LeftCrash
-                or (int) EliteDrumNote.EliteDrumPad.RightCrash;
-            return IsCrash(written) && IsCrash(played);
+        private static int GetDrumGroup(int pad)
+        {
+            return (EliteDrumNote.EliteDrumPad) pad switch
+            {
+                EliteDrumNote.EliteDrumPad.RightCrash => (int) EliteDrumNote.EliteDrumPad.LeftCrash,
+                EliteDrumNote.EliteDrumPad.Tom2       => (int) EliteDrumNote.EliteDrumPad.Tom1,
+                EliteDrumNote.EliteDrumPad.Tom3       => (int) EliteDrumNote.EliteDrumPad.Tom1,
+                _                                     => pad
+            };
         }
 
         /// <returns>The pad that was hit, or -1 for inputs that aren't the full kit's own.</returns>
@@ -379,6 +416,15 @@ namespace YARG.Gameplay.HUD.DrumSheet
                 EliteDrumsAction.EliteTom3        => EliteDrumNote.EliteDrumPad.Tom3,
                 EliteDrumsAction.EliteRide        => EliteDrumNote.EliteDrumPad.Ride,
                 EliteDrumsAction.EliteRightCrash  => EliteDrumNote.EliteDrumPad.RightCrash,
+
+                // Quick Bind sets up the kit's 4-lane actions, so those count as the drums they stand for
+                EliteDrumsAction.FourLaneRedDrum      => EliteDrumNote.EliteDrumPad.Snare,
+                EliteDrumsAction.FourLaneYellowCymbal => EliteDrumNote.EliteDrumPad.HiHat,
+                EliteDrumsAction.FourLaneBlueCymbal   => EliteDrumNote.EliteDrumPad.Ride,
+                EliteDrumsAction.FourLaneGreenCymbal  => EliteDrumNote.EliteDrumPad.LeftCrash,
+                EliteDrumsAction.FourLaneYellowDrum   => EliteDrumNote.EliteDrumPad.Tom1,
+                EliteDrumsAction.FourLaneBlueDrum     => EliteDrumNote.EliteDrumPad.Tom2,
+                EliteDrumsAction.FourLaneGreenDrum    => EliteDrumNote.EliteDrumPad.Tom3,
                 _                                 => (EliteDrumNote.EliteDrumPad) (-1)
             });
         }
