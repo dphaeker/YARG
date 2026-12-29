@@ -25,22 +25,34 @@ namespace YARG.Input.Bindings
             new (ControllerFamily.MidiDevice, "note040"), // "Electric Snare"
         };
 
-        private static ReusableSingleButtonBindingConfig GENERAL_MIDI_CLOSED_HAT = new(ControllerFamily.MidiDevice, "note042"); // "Closed Hi-Hat"
+        // Roland and most other kits also send a note for the edge of each cymbal and the rim of each tom,
+        // outside of General MIDI's own names
+        private static List<ReusableSingleButtonBindingConfig> GENERAL_MIDI_CLOSED_HAT = new()
+        {
+            new (ControllerFamily.MidiDevice, "note042"), // "Closed Hi-Hat"
+            new (ControllerFamily.MidiDevice, "note022"), // Closed hi-hat edge
+        };
         private static ReusableSingleButtonBindingConfig GENERAL_MIDI_STOMP = new(ControllerFamily.MidiDevice, "note044"); // "Pedal Hi-Hat"
-        private static ReusableSingleButtonBindingConfig GENERAL_MIDI_OPEN_HAT = new(ControllerFamily.MidiDevice, "note046"); // "Open Hi-Hat"
-        private static List<ReusableSingleButtonBindingConfig> GENERAL_MIDI_HI_HATS = new()
+        private static List<ReusableSingleButtonBindingConfig> GENERAL_MIDI_OPEN_HAT = new()
         {
-            GENERAL_MIDI_CLOSED_HAT,
-            GENERAL_MIDI_OPEN_HAT,
+            new (ControllerFamily.MidiDevice, "note046"), // "Open Hi-Hat"
+            new (ControllerFamily.MidiDevice, "note026"), // Open hi-hat edge
         };
+        private static List<ReusableSingleButtonBindingConfig> GENERAL_MIDI_HI_HATS =
+            GENERAL_MIDI_CLOSED_HAT.Concat(GENERAL_MIDI_OPEN_HAT).ToList();
 
-        private static ReusableSingleButtonBindingConfig GENERAL_MIDI_CRASH_1 = new(ControllerFamily.MidiDevice, "note049"); // "Crash Cymbal 1"
-        private static ReusableSingleButtonBindingConfig GENERAL_MIDI_CRASH_2 = new(ControllerFamily.MidiDevice, "note057"); // "Crash Cymbal 2"
-        private static List<ReusableSingleButtonBindingConfig> GENERAL_MIDI_CRASHES = new()
+        private static List<ReusableSingleButtonBindingConfig> GENERAL_MIDI_CRASH_1 = new()
         {
-            GENERAL_MIDI_CRASH_1,
-            GENERAL_MIDI_CRASH_2,
+            new (ControllerFamily.MidiDevice, "note049"), // "Crash Cymbal 1"
+            new (ControllerFamily.MidiDevice, "note055"), // Crash 1 edge ("Splash Cymbal")
         };
+        private static List<ReusableSingleButtonBindingConfig> GENERAL_MIDI_CRASH_2 = new()
+        {
+            new (ControllerFamily.MidiDevice, "note057"), // "Crash Cymbal 2"
+            new (ControllerFamily.MidiDevice, "note052"), // Crash 2 edge ("Chinese Cymbal")
+        };
+        private static List<ReusableSingleButtonBindingConfig> GENERAL_MIDI_CRASHES =
+            GENERAL_MIDI_CRASH_1.Concat(GENERAL_MIDI_CRASH_2).ToList();
 
         private static List<ReusableSingleButtonBindingConfig> GENERAL_MIDI_HIGH_TOMS = new() {
             new (ControllerFamily.MidiDevice, "note048"), // "High Mid Tom"
@@ -55,6 +67,7 @@ namespace YARG.Input.Bindings
         private static List<ReusableSingleButtonBindingConfig> GENERAL_MIDI_FLOOR_TOMS = new() {
             new (ControllerFamily.MidiDevice, "note041"), // "Low Floor Tom"
             new (ControllerFamily.MidiDevice, "note043"), // "High Floor Tom"
+            new (ControllerFamily.MidiDevice, "note058"), // Floor tom rim ("Vibraslap")
         };
 
         private static List<ReusableSingleButtonBindingConfig> GENERAL_MIDI_RIDES = new()

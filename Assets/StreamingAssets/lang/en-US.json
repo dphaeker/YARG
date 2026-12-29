@@ -349,7 +349,7 @@
                 "PlayHighlighted": "Play a note for each drum as it lights up. The 5-lane kit comes after this one.",
                 "NoNote": "not set",
                 "UseStandardNotes": "Use the standard kit notes (Roland and most kits)",
-                "StandardNotesSet": "Every zone of each drum now has the standard note. Hit your drums to check them light up, click a drum to change it, or click Done.",
+                "StandardNotesSet": "Every zone of each drum, and the hi-hat pedal, now has the standard note. Hit your drums to check them light up, click a drum to change it, or click Done.",
                 "Drums": {
                     "Kick": "Kick",
                     "Snare": "Snare (red)",
@@ -1164,7 +1164,7 @@
                         },
                         "QuickBind": {
                             "Title": "Quick Bind",
-                            "Text": "Use the dummy controller to quickly provide bindings for this binding set. Quick Bind is currently supported for only drums and keys modes."
+                            "Text": "Use the dummy controller to quickly provide bindings for this binding set. Quick Bind is currently supported for only drums and keys modes. On a built-in binding set, it first makes your own copy and moves the profiles that used the built-in set over to it."
                         },
                         "DummyController": {
                             "Title": "Dummy Controller",

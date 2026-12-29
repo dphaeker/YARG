@@ -136,10 +136,36 @@ namespace YARG.Menu.ProfileList
 
         public async void ShowQuickBind()
         {
-            bool canEdit = !BindingSet.IsHardcoded && !_settingsPanel.Locked;
-            if (!canEdit)
+            if (_settingsPanel.Locked)
             {
                 return;
+            }
+
+            // A built-in set can't be changed, so quick binding makes an editable copy of it and moves the
+            // profiles that used it over to the copy
+            if (BindingSet.IsHardcoded)
+            {
+                if (!BindingSet.Mode.IsQuickBindable())
+                {
+                    return;
+                }
+
+                var original = BindingSet;
+                var copy = new ReusableBindingSet(original)
+                {
+                    Name = BindingsContainer.GetNameWithNumber($"My {original.Name}", original.ControllerFamily,
+                        original.Mode)
+                };
+
+                BindingsContainer.AddBindingSet(copy);
+                foreach (var deviceInfo in BindingsContainer.AllPlayerDeviceInfo)
+                {
+                    deviceInfo.ReplaceBindingSet(original, copy);
+                }
+
+                BindingsContainer.SaveBindings();
+                _profilesMenu.RefreshBindingSetList(copy);
+                SelectBindingSet(copy);
             }
 
             if (BindingSet.Mode.IsQuickBindable())
@@ -335,6 +361,22 @@ namespace YARG.Menu.ProfileList
             {
                 DummyController = null;
                 currentIdx = 0;
+            }
+
+            // Pick the MIDI drum kit or keyboard a profile plays with (or the only one plugged in), so that
+            // Quick Bind is ready to go
+            if (DummyController is null && family is ControllerFamily.MidiDevice)
+            {
+                var connected = _availableDummyControllers.Where(i => i is not null).ToList();
+                var inUse = connected
+                    .Where(i => BindingsContainer.AllPlayerDeviceInfo.Any(info => info.ContainsController(i)))
+                    .ToList();
+                var pick = inUse.Count == 1 ? inUse[0] : connected.Count == 1 ? connected[0] : null;
+                if (pick is not null)
+                {
+                    DummyController = pick;
+                    currentIdx = _availableDummyControllers.IndexOf(pick);
+                }
             }
 
 

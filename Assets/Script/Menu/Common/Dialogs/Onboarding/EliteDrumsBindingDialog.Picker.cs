@@ -13,6 +13,7 @@ using YARG.Input;
 using YARG.Input.Bindings;
 using YARG.Localization;
 using YARG.Menu.Persistent;
+using YARG.Menu.ProfileList;
 
 namespace YARG.Menu.Dialogs
 {
@@ -73,6 +74,8 @@ namespace YARG.Menu.Dialogs
         };
 
         private CancellationTokenSource _pickerTokenSource;
+
+        private const int HI_HAT_PEDAL_NOTE = 44;
 
         private readonly List<Button> _otherButtons = new();
 
@@ -304,23 +307,33 @@ namespace YARG.Menu.Dialogs
                         continue;
                     }
 
-                    if (Controller.TryGetChildControl($"note{number:000}") is ButtonControl note)
-                    {
-                        binding.AddBinding(new ReusableSingleButtonBinding(CreateButtonConfig(note)));
-                    }
+                    binding.AddBinding(new ReusableSingleButtonBinding(StandardNoteConfig(number)));
                 }
             }
+
+            // The hi-hat pedal has no drum of its own on the 4-lane kit, but the full drum part has pedal notes
+            var stompBinding = GetBinding(ActionStrings.ELITE_DRUMS_STOMP);
+            stompBinding.ClearBindings();
+            stompBinding.AddBinding(new ReusableSingleButtonBinding(StandardNoteConfig(HI_HAT_PEDAL_NOTE)));
 
             RefreshDrums();
             Message.text = Localize.Key(LOCALIZATION_PREFIX, "StandardNotesSet");
         }
 
-        private ReusableButtonBinding GetBinding(Drum drum)
+        // MIDI drum notes have the same name on every kit, so this doesn't need the kit to be connected
+        private static ReusableSingleButtonBindingConfig StandardNoteConfig(int number)
         {
-            if (!_bindingSet.Bindings.TryGetValue(drum.ActionKey, out var binding))
+            return new ReusableSingleButtonBindingConfig(ControllerFamily.MidiDevice, $"note{number:000}");
+        }
+
+        private ReusableButtonBinding GetBinding(Drum drum) => GetBinding(drum.ActionKey);
+
+        private ReusableButtonBinding GetBinding(string actionKey)
+        {
+            if (!_bindingSet.Bindings.TryGetValue(actionKey, out var binding))
             {
-                binding = new ReusableButtonBinding(ReusableBindingSetTemplates.ELITE_DRUMS[drum.ActionKey]);
-                _bindingSet.AddBinding(drum.ActionKey, binding);
+                binding = new ReusableButtonBinding(ReusableBindingSetTemplates.ELITE_DRUMS[actionKey]);
+                _bindingSet.AddBinding(actionKey, binding);
             }
 
             return (ReusableButtonBinding) binding;

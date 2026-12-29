@@ -931,6 +931,47 @@ namespace YARG.Input
             }
         }
 
+        /// <summary>
+        /// Moves this profile from one binding set to another, such as from a built-in set to an editable copy of it.
+        /// </summary>
+        /// <returns>Whether this profile used the old set.</returns>
+        public bool ReplaceBindingSet(ReusableBindingSet old, ReusableBindingSet replacement)
+        {
+            bool used = false;
+            foreach (var (context, preferred) in _preferredBindsByContext.ToList())
+            {
+                if (preferred == old)
+                {
+                    _preferredBindsByContext[context] = replacement;
+                    used = true;
+                }
+            }
+
+            foreach (var controller in _controllers)
+            {
+                var family = LayoutHelper.InputDeviceToControllerFamily(controller);
+                if (family != replacement.ControllerFamily ||
+                    GetBindingSetForController(controller, replacement.Mode) != old)
+                {
+                    continue;
+                }
+
+                _preferredBindsByContext[(replacement.Mode, family)] = replacement;
+                used = true;
+            }
+
+            foreach (var (controller, selected) in _selectedGameplayBindings.ToList())
+            {
+                if (selected == old)
+                {
+                    _selectedGameplayBindings[controller] = replacement;
+                    used = true;
+                }
+            }
+
+            return used;
+        }
+
         public void OnBindingSetDeleted(ReusableBindingSet deleted)
         {
             _vocalBindings?.RemoveBinding(deleted.Guid);

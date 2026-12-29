@@ -255,6 +255,12 @@ namespace YARG.Gameplay.HUD.DrumSheet
                 }
             }
 
+            // Moving the hi-hat pedal to keep time or to close the hi-hat isn't a wrong hit
+            if (note == null && pad == (int) EliteDrumNote.EliteDrumPad.HatPedal)
+            {
+                return;
+            }
+
             _lastMatchedNote = note;
             HitTiming timing;
             if (note != null)

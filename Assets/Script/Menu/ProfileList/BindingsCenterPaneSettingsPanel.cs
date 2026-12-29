@@ -128,8 +128,8 @@ namespace YARG.Menu.ProfileList
                 _quickBindButton.transform.parent.gameObject.SetActive(true);
                 _dummyControllerDropdownRect.offsetMax = _dummyControllerDropdownRect.offsetMax.WithX(-45);
 
-                // Same rules as manual binding: built-in and locked shared sets can't be edited
-                bool isEditable = !_centerPane.BindingSet.IsHardcoded && !Locked;
+                // Locked shared sets can't be edited. Quick binding a built-in set makes an editable copy of it.
+                bool isEditable = !Locked;
                 bool hasDummyController = _centerPane.DummyController is not null;
                 _quickBindButton.interactable = isEditable && hasDummyController;
             } else
