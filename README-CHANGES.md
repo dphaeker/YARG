@@ -7,6 +7,8 @@ It stands on the work of two other projects:
 - **[YARG](https://github.com/YARC-Official/YARG)** by YARC and its contributors is the game itself.
 - **[YARG Real Guitar](https://github.com/extralifemike/YARG)** by [extralifemike](https://github.com/extralifemike) is what makes a real guitar or bass playable. Its version 0.4.0 is merged in here.
 
+The note recognition and the scoring are in a separate part, [YARG.Core](https://github.com/dphaeker/YARG.Core/tree/drum-latest), which is forked from [YARC's](https://github.com/YARC-Official/YARG.Core) with [extralifemike's](https://github.com/extralifemike/YARG.Core) changes merged in too.
+
 Please don't report problems with this version to either of them, unless the same thing happens in their own version.
 
 ## Added by YARG Real Guitar (extralifemike)
