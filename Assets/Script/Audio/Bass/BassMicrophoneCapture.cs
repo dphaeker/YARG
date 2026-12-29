@@ -229,6 +229,54 @@ namespace YARG.Audio.BASS
             return Math.Max(0, waitingBytes);
         }
 
+        // Recording normally has a few milliseconds waiting. More than this is a pile-up.
+        private const double MAX_WAITING_MS = 50;
+        private const double KEEP_WAITING_MS = 10;
+
+        /// <summary>
+        /// Drops old audio that piled up in the recording. When another input is opened, the system can hold up the
+        /// sound output for a moment while recording continues. The microphone is then read at normal speed, so it
+        /// would stay that far behind until the song ends, in what is heard and in what is scored.
+        /// </summary>
+        /// <returns>How many milliseconds were dropped, or 0 if the recording is live.</returns>
+        internal double DropPileUp()
+        {
+            lock (_stateLock)
+            {
+                if (_disposed || !_running)
+                {
+                    return 0;
+                }
+
+                var info = Bass.ChannelGetInfo(_microphoneHandle);
+                int frameBytes = Channels * (info.Flags.HasFlag(BassFlags.Float) ? sizeof(float) : sizeof(short));
+                double bytesPerMs = frameBytes * SampleRate / 1000.0;
+                int waitingBytes = GetAvailableRecordBytes();
+                if (waitingBytes <= MAX_WAITING_MS * bytesPerMs)
+                {
+                    return 0;
+                }
+
+                // Whole frames only, or the left and right inputs would be swapped
+                int toDrop = (int) (waitingBytes - KEEP_WAITING_MS * bytesPerMs) / frameBytes * frameBytes;
+                int dropped = 0;
+                var buffer = new byte[frameBytes * 1024];
+                while (dropped < toDrop)
+                {
+                    int read = Bass.ChannelGetData(_microphoneHandle, buffer,
+                        Math.Min(toDrop - dropped, buffer.Length));
+                    if (read <= 0)
+                    {
+                        break;
+                    }
+
+                    dropped += read;
+                }
+
+                return dropped / bytesPerMs;
+            }
+        }
+
         public bool Start()
         {
             lock (_stateLock)

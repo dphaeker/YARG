@@ -21,6 +21,9 @@ namespace YARG.Audio.BASS
         int Read(Span<float> destination);
         int GetBacklogBytes();
         bool ResetToLive();
+
+        /// <summary>Drops old audio that piled up before this source. Returns how many milliseconds.</summary>
+        double DropPileUp() => 0;
     }
 
     /// <summary>
@@ -36,6 +39,9 @@ namespace YARG.Audio.BASS
 
         private const int AMPLITUDE_STRIDE   = 4;
         private const int IDLE_SLEEP_MS      = 1;
+        private const int LIVE_CHECK_MS      = 200;
+
+        private readonly System.Diagnostics.Stopwatch _sinceLiveCheck = System.Diagnostics.Stopwatch.StartNew();
 
         private readonly object                          _analysisLock = new();
         private readonly float[]                         _frameBuffer;
@@ -125,6 +131,7 @@ namespace YARG.Audio.BASS
             {
                 while (!_stopRequested && _source.IsValid)
                 {
+                    StayLive();
                     if (!_isOutputRecording())
                     {
                         PauseAnalysis();
@@ -145,6 +152,22 @@ namespace YARG.Audio.BASS
             finally
             {
                 _workerExited = true;
+            }
+        }
+
+        /// <summary>Keeps the microphone from staying behind after the sound was held up.</summary>
+        private void StayLive()
+        {
+            if (_sinceLiveCheck.ElapsedMilliseconds < LIVE_CHECK_MS)
+            {
+                return;
+            }
+
+            _sinceLiveCheck.Restart();
+            double dropped = _source.DropPileUp();
+            if (dropped > 0)
+            {
+                YargLogger.LogFormatInfo("Mic live again: it was behind, dropped {0:0} ms of old audio", dropped);
             }
         }
 

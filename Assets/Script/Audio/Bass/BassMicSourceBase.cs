@@ -180,6 +180,8 @@ namespace YARG.Audio.BASS
 
         public abstract bool Reset();
 
+        public virtual double DropPileUp() => 0;
+
         public MicBufferInfo? GetBufferInfo()
         {
             lock (_lock)

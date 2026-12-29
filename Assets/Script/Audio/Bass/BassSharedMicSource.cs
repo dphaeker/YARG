@@ -85,6 +85,8 @@ namespace YARG.Audio.BASS
             }
         }
 
+        public override double DropPileUp() => _capture.DropPileUp();
+
         protected override MicBufferInfo? GetBufferInfoCore() => _capture.GetBufferInfo();
 
         protected override void DisposeCore()
