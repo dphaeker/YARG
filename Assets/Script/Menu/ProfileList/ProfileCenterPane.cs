@@ -10,6 +10,7 @@ using YARG.Assets.Script.Helpers;
 using YARG.Core;
 using YARG.Core.Game;
 using YARG.Helpers.Extensions;
+using YARG.Input.Bindings;
 using YARG.Localization;
 using YARG.Menu.Data;
 using YARG.Menu.Filters;
@@ -223,11 +224,8 @@ namespace YARG.Menu.ProfileList
             Profile = profile;
             _profileView = profileView;
 
-            if (!PlayerContainer.IsProfileTaken(Profile))
-            {
-                HideContents();
-                return;
-            }
+            // Profiles can be edited without connecting them. Only their devices need a connected player.
+            bool isConnected = PlayerContainer.IsProfileTaken(Profile);
 
             PopulateDropdownOptions();
             RemoveUnusedDropdownOptions(profile);
@@ -308,6 +306,22 @@ namespace YARG.Menu.ProfileList
             _microphonesList.SetActive(!profile.IsBot && Profile.GameMode is (GameMode.Vocals or GameMode.PartyVocals or GameMode.ProGuitar));
 
             EnableSettingsForGameMode();
+            if (!isConnected)
+            {
+                HideSidebarRowOf(_controllersList);
+                HideSidebarRowOf(_microphonesList);
+            }
+        }
+
+        private void HideSidebarRowOf(GameObject list)
+        {
+            foreach (Transform row in _sidebarContent.transform)
+            {
+                if (list.transform.IsChildOf(row))
+                {
+                    row.gameObject.SetActive(false);
+                }
+            }
         }
 
         private void EnableSettingsForGameMode()
@@ -411,6 +425,11 @@ namespace YARG.Menu.ProfileList
 
         public async void AddController()
         {
+            if (!PlayerContainer.IsProfileTaken(Profile))
+            {
+                return;
+            }
+
             await _profileView.PromptAddController();
             UpdateCenterPane(Profile, _profileView);
 
@@ -420,6 +439,11 @@ namespace YARG.Menu.ProfileList
 
         public async void AddMicrophone()
         {
+            if (!PlayerContainer.IsProfileTaken(Profile))
+            {
+                return;
+            }
+
             await _profileView.PromptAddMicrophone();
             UpdateCenterPane(Profile, _profileView);
         }
@@ -450,6 +474,11 @@ namespace YARG.Menu.ProfileList
         public void RefreshMicrophones()
         {
             var player = PlayerContainer.GetPlayerFromProfile(Profile);
+            if (player is null)
+            {
+                return;
+            }
+
             _microphonesList.transform.DestroyChildren();
             foreach (var microphone in player.DeviceInfo.Microphones)
             {
@@ -470,8 +499,7 @@ namespace YARG.Menu.ProfileList
         public void ChangeGameMode()
         {
             ProfileSettingsCatalog.ApplyGameModeDefaults(Profile, _gameModesByIndex[_gameModeDropdown.value]);
-            var player = PlayerContainer.GetPlayerFromProfile(Profile);
-            player.DeviceInfo.RefreshGameMode();
+            BindingsContainer.GetDeviceInfoForProfile(Profile).RefreshGameMode();
 
             _profileView.UpdateDisplay(Profile);
             FiltersMenu.ResetIntensityFiltersForProfile(Profile);

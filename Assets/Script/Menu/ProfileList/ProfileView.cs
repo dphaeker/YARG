@@ -585,7 +585,8 @@ namespace YARG.Menu.ProfileList
                 return;
             }
 
-            if (!Profile.IsBot && player.DeviceInfo.HasNoDevices)
+            // A real guitar or bass is heard through the Guitar Input setting, so it doesn't need a device
+            if (!Profile.IsBot && Profile.GameMode != GameMode.ProGuitar && player.DeviceInfo.HasNoDevices)
             {
                 // Prompt the user to select a device
                 if (!await PromptAddFirstDevice())
@@ -613,7 +614,7 @@ namespace YARG.Menu.ProfileList
             }
 
             PlayerContainer.DisposePlayer(player);
-            _profileListMenu.RefreshProfileList();
+            _profileListMenu.RefreshProfileList(Profile);
         }
 
         public void MoveUp()

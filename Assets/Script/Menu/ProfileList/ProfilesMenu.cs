@@ -210,12 +210,14 @@ namespace YARG.Menu.ProfileList
             AddProfileListGroup("Bots", otherProfiles.Where(e => e.IsBot));
             AddUnloadedGroup("CouldNotLoad");
 
-            if (selectedProfile == null)
+            // Always have one selected, so that the edit side is never empty when there's something to edit
+            selectedProfile ??= activeProfiles.FirstOrDefault() ??
+                otherProfiles.FirstOrDefault(e => !e.IsBot) ??
+                otherProfiles.FirstOrDefault();
+            if (selectedProfile != null)
             {
-                return;
+                SetSelectedProfile(selectedProfile);
             }
-
-            SetSelectedProfile(selectedProfile);
         }
 
         private void AddProfileListGroup(string header, IEnumerable<YargProfile> profiles)
@@ -288,29 +290,31 @@ namespace YARG.Menu.ProfileList
 
         public void AddProfile()
         {
-            PlayerContainer.AddProfile(new YargProfile
+            var profile = new YargProfile
             {
                 Name = PlayerContainer.GetUniqueProfileName("New Profile"),
                 NoteSpeed = 5,
                 HighwayLength = 1,
                 GameMode = GameMode.FiveFretGuitar
-            });
+            };
+            PlayerContainer.AddProfile(profile);
 
-            RefreshProfileList();
+            RefreshProfileList(profile);
         }
 
         public void AddBotProfile()
         {
-            PlayerContainer.AddProfile(new YargProfile
+            var profile = new YargProfile
             {
                 Name = PlayerContainer.GetUniqueProfileName("Bot"),
                 NoteSpeed = 5,
                 HighwayLength = 1,
                 GameMode = GameMode.FiveFretGuitar,
                 IsBot = true
-            });
+            };
+            PlayerContainer.AddProfile(profile);
 
-            RefreshProfileList();
+            RefreshProfileList(profile);
         }
 
         public void MoveProfileUp(YargProfile profile)
