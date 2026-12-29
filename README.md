@@ -1,5 +1,5 @@
 > [!NOTE]
-> **This is YARG Real Guitar**, an unofficial fork that adds play on a real guitar or bass. See **[REAL-GUITAR.md](REAL-GUITAR.md)** for what it adds, how to set it up and the to-do list. The original YARG README follows.
+> **This is an unofficial, personal version of YARG** for playing on real drums, guitar, bass and vocals. See **[README-CHANGES.md](README-CHANGES.md)** for what's different and who made it. It includes [YARG Real Guitar](https://github.com/extralifemike/YARG) by extralifemike, explained in **[REAL-GUITAR.md](REAL-GUITAR.md)**. The original YARG README follows.
 
 <p align="center">
   <picture>
