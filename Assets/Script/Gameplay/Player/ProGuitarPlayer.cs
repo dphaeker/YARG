@@ -648,6 +648,10 @@ namespace YARG.Gameplay.Player
             _latencyCount = 0;
         }
 
+        // A pick counts for the nearest chord, but never needs to be tighter than this
+        private const double MIN_PICK_LIMIT = 0.05;
+        private static double PickLimit(double gap) => Math.Max(MIN_PICK_LIMIT, gap / 2);
+
         /// <summary>The chords to listen for now, with times in the input clock.</summary>
         private ExpectedChord[] BuildExpected(double songTime, double songMinusInput)
         {
@@ -697,6 +701,8 @@ namespace YARG.Gameplay.Player
                     EndTime = end - songMinusInput,
                     NeedsNoAttack = chord.IsHopo || chord.IsTap,
                     Notes = expectedNotes.ToArray(),
+                    EarlyLimit = i > 0 ? PickLimit(chord.Time - notes[i - 1].Time) : double.PositiveInfinity,
+                    LateLimit = i + 1 < notes.Count ? PickLimit(notes[i + 1].Time - chord.Time) : double.PositiveInfinity,
                 });
             }
             return _expected.ToArray();
@@ -1294,7 +1300,7 @@ namespace YARG.Gameplay.Player
 
         protected override void RescaleLanesForBRE()
         {
-            LaneElement.DefineLaneScale(Player.Profile.CurrentInstrument, LaneCount, true);
+            LaneElement.DefineLaneScale(Player.Profile.CurrentInstrument, LaneCount);
         }
 
         protected override void OnNoteHit(int index, ProGuitarNote chordParent)
