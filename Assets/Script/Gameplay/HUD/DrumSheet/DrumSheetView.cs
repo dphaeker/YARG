@@ -7,6 +7,7 @@ using YARG.Core;
 using YARG.Core.Chart;
 using YARG.Core.Game;
 using YARG.Core.Input;
+using YARG.Gameplay.HUD.Sheet;
 using YARG.Gameplay.Player;
 
 namespace YARG.Gameplay.HUD.DrumSheet
@@ -15,38 +16,19 @@ namespace YARG.Gameplay.HUD.DrumSheet
     /// Shows the drum part as a page of sheet music with a moving cursor, instead of a highway.
     /// This is only a different way of displaying the chart. The engine and scoring are not affected.
     /// </summary>
-    public class DrumSheetView : MonoBehaviour
+    public class DrumSheetView : SheetView
     {
-        private const int ROW_COUNT = 3;
-
-        // The part of the screen it takes up when there's nothing next to it
-        public const float DEFAULT_RIGHT = 0.94f;
-        public const float DEFAULT_TOP   = 0.78f;
-        private const float LEFT         = 0.06f;
-
-        // How far into a row to wait before replacing the previous one with upcoming music
-        private const float PAGE_TURN_PROGRESS = 0.25f;
-
-        private const float MARGIN        = 36f;
-        private const float HEADER_HEIGHT = 44f;
-
         private const float COUNTER_START   = 190f;
         private const float COUNTER_SPACING = 120f;
         private const float COUNTER_DOT     = 22f;
 
-        private static readonly Color PaperColor   = new(0.97f, 0.96f, 0.92f, 0.97f);
-        private static readonly Color CursorColor  = new(0.10f, 0.45f, 0.95f, 0.45f);
-
         // Stray hits are shown on the staff, but not counted
         private static readonly HitTiming[] CountedTimings = { HitTiming.Perfect, HitTiming.Close, HitTiming.Off };
-        private static readonly Color HeaderColor  = new(0.25f, 0.25f, 0.30f);
-
-        private readonly DrumSheetRow[] _rows = new DrumSheetRow[ROW_COUNT];
-        private readonly int[] _rowStates = new int[ROW_COUNT];
 
         private GameManager _gameManager;
         private DrumsPlayer _player;
 
+        private readonly List<DrumSheetRow> _rows = new();
         private SyncTrack _syncTrack;
         private DrumSheetLayout _layout;
         private DrumSheetHits _hits;
@@ -59,57 +41,26 @@ namespace YARG.Gameplay.HUD.DrumSheet
         private SongChart _chart;
         private DrumSheetNotation _notation;
         private Difficulty? _eliteDifficulty;
-        private int _measuresPerRow;
 
-        private Image _cursor;
         private TextMeshProUGUI _header;
         private readonly TextMeshProUGUI[] _counters = new TextMeshProUGUI[CountedTimings.Length];
         private readonly int[] _lastCounts = new int[CountedTimings.Length];
-        private Texture2D _dotTexture;
-        private Sprite _dotSprite;
-
-        private Vector2 _lastSize;
         private int _lastCombo = -1;
         private int _lastMultiplier = -1;
 
-        public static DrumSheetView Create(Transform parent, SongChart chart, Instrument instrument, int measuresPerRow,
-            double perfectWindow, double closeWindow)
+        public static DrumSheetView Create(Transform parent, SongChart chart, Instrument instrument, Rect area,
+            int rowCount, int measuresPerRow, double perfectWindow, double closeWindow)
         {
-            var viewObject = new GameObject("Drum Sheet View", typeof(RectTransform));
-            viewObject.transform.SetParent(parent, false);
-
-            // Stay behind the rest of the HUD
-            viewObject.transform.SetAsFirstSibling();
-
-            var rect = (RectTransform) viewObject.transform;
-            rect.anchorMin = new Vector2(LEFT, 0.04f);
-            rect.anchorMax = new Vector2(DEFAULT_RIGHT, DEFAULT_TOP);
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
-
-            var view = viewObject.AddComponent<DrumSheetView>();
-            view.Initialize(chart, instrument, measuresPerRow, perfectWindow, closeWindow);
+            var view = Create<DrumSheetView>(parent);
+            view.Initialize(chart, instrument, area, rowCount, measuresPerRow, perfectWindow, closeWindow);
             return view;
         }
 
-        /// <summary>
-        /// Makes room for other things on the screen. The measures stay about as wide as they are on the
-        /// whole screen, so a line gets fewer of them.
-        /// </summary>
-        public void SetArea(float right, float top)
-        {
-            var rect = (RectTransform) transform;
-            rect.anchorMax = new Vector2(right, top);
-            _measuresPerRow = Math.Max(1,
-                Mathf.CeilToInt(_measuresPerRow * (right - LEFT) / (DEFAULT_RIGHT - LEFT)));
-            _lastSize = Vector2.zero;
-        }
-
-        private void Initialize(SongChart chart, Instrument instrument, int measuresPerRow, double perfectWindow,
-            double closeWindow)
+        private void Initialize(SongChart chart, Instrument instrument, Rect area, int rowCount, int measuresPerRow,
+            double perfectWindow, double closeWindow)
         {
             _chart = chart;
             _syncTrack = chart.SyncTrack;
-            _measuresPerRow = Math.Max(1, measuresPerRow);
             _layout = new DrumSheetLayout(chart);
             _notation = instrument == Instrument.FiveLaneDrums ? DrumSheetNotation.FiveLane : DrumSheetNotation.FourLane;
             if (instrument == Instrument.FourLaneDrums)
@@ -126,91 +77,36 @@ namespace YARG.Gameplay.HUD.DrumSheet
 
             _hits = new DrumSheetHits(_layout, _syncTrack, instrument, perfectWindow, closeWindow);
 
-            var paper = gameObject.AddComponent<Image>();
-            paper.color = PaperColor;
-            paper.raycastTarget = false;
-
-            for (int i = 0; i < ROW_COUNT; i++)
-            {
-                var rowObject = new GameObject($"Row {i + 1}", typeof(RectTransform));
-                rowObject.transform.SetParent(transform, false);
-                _rows[i] = rowObject.AddComponent<DrumSheetRow>();
-                _rows[i].Initialize(_layout, _hits, _notation);
-            }
-
-            var cursorObject = new GameObject("Cursor", typeof(RectTransform));
-            cursorObject.transform.SetParent(transform, false);
-            _cursor = cursorObject.AddComponent<Image>();
-            _cursor.color = CursorColor;
-            _cursor.raycastTarget = false;
-
-            // Everything in the header is on the left, because the score box covers the right side
-            _header = CreateHeaderText("Header", MARGIN);
+            InitializePage(_syncTrack, area, rowCount, measuresPerRow);
+            _header = CreateHeaderText("Header", MARGIN, COUNTER_START);
             CreateCounters();
         }
 
-        private TextMeshProUGUI CreateHeaderText(string objectName, float x)
+        protected override SheetRow CreateRow(GameObject rowObject)
         {
-            var textObject = new GameObject(objectName, typeof(RectTransform));
-            textObject.transform.SetParent(transform, false);
-            var text = textObject.AddComponent<TextMeshProUGUI>();
-            text.raycastTarget = false;
-            text.color = HeaderColor;
-            text.fontSize = 30f;
-            text.alignment = TextAlignmentOptions.Left;
-            text.textWrappingMode = TextWrappingModes.NoWrap;
-
-            PlaceInHeader(text.rectTransform, x, new Vector2(COUNTER_SPACING, HEADER_HEIGHT - 6f));
-            return text;
+            var row = rowObject.AddComponent<DrumSheetRow>();
+            row.Initialize(_layout, _hits, _notation);
+            _rows.Add(row);
+            return row;
         }
 
-        private static void PlaceInHeader(RectTransform rect, float x, Vector2 size)
-        {
-            rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
-            rect.pivot = new Vector2(0f, 0.5f);
-            rect.sizeDelta = size;
-            rect.anchoredPosition = new Vector2(x, -(HEADER_HEIGHT + 6f) / 2f);
-        }
+        protected override int FindMeasure(uint tick) => _layout.FindMeasure(tick);
 
         private void CreateCounters()
         {
-            CreateDotSprite();
             for (int i = 0; i < CountedTimings.Length; i++)
             {
                 float x = MARGIN + COUNTER_START + COUNTER_SPACING * i;
 
-                var dotObject = new GameObject($"{CountedTimings[i]} Dot", typeof(RectTransform));
-                dotObject.transform.SetParent(transform, false);
-                var dot = dotObject.AddComponent<Image>();
-                dot.sprite = _dotSprite;
-                dot.color = DrumSheetRow.GetTimingColor(CountedTimings[i]);
-                dot.raycastTarget = false;
+                var dot = CreateDot($"{CountedTimings[i]} Dot", DrumSheetRow.GetTimingColor(CountedTimings[i]));
                 PlaceInHeader(dot.rectTransform, x, new Vector2(COUNTER_DOT, COUNTER_DOT));
 
-                _counters[i] = CreateHeaderText($"{CountedTimings[i]} Count", x + COUNTER_DOT + 8f);
+                _counters[i] = CreateHeaderText($"{CountedTimings[i]} Count", x + COUNTER_DOT + 8f, COUNTER_SPACING);
                 _counters[i].text = "0";
             }
         }
 
-        private void CreateDotSprite()
-        {
-            const int SIZE = 64;
-            _dotTexture = new Texture2D(SIZE, SIZE, TextureFormat.RGBA32, true);
-            var center = new Vector2(SIZE - 1, SIZE - 1) / 2f;
-            for (int y = 0; y < SIZE; y++)
-            {
-                for (int x = 0; x < SIZE; x++)
-                {
-                    float alpha = Mathf.Clamp01(SIZE / 2f - 1f - Vector2.Distance(new Vector2(x, y), center));
-                    _dotTexture.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
-                }
-            }
-
-            _dotTexture.Apply();
-            _dotSprite = Sprite.Create(_dotTexture, new Rect(0, 0, SIZE, SIZE), Vector2.one / 2f);
-        }
-
-        private void OnDestroy()
+        protected override void OnDestroy()
         {
             _hits?.StopFollowing();
             if (_player != null)
@@ -218,8 +114,7 @@ namespace YARG.Gameplay.HUD.DrumSheet
                 _player.InputQueued -= OnInputQueued;
             }
 
-            Destroy(_dotSprite);
-            Destroy(_dotTexture);
+            base.OnDestroy();
         }
 
         public void FollowPlayer(GameManager gameManager, DrumsPlayer player)
@@ -233,14 +128,6 @@ namespace YARG.Gameplay.HUD.DrumSheet
             {
                 UseEliteDrumsIfCharted(player.NoteTrack.Difficulty);
                 player.InputQueued += OnInputQueued;
-            }
-
-            if (gameManager.IsPractice)
-            {
-                // Make room for the practice controls in the top left
-                var rect = (RectTransform) transform;
-                rect.anchorMin = new Vector2(0.17f, rect.anchorMin.y);
-                rect.anchorMax = new Vector2(rect.anchorMax.x, Mathf.Min(rect.anchorMax.y, 0.765f));
             }
         }
 
@@ -281,8 +168,7 @@ namespace YARG.Gameplay.HUD.DrumSheet
             _notes = notes;
             _layout.SetNotes(_layout.CreateSheetNotes(notes), _notation);
 
-            // Force the rows to be redrawn
-            _lastSize = Vector2.zero;
+            Redraw();
         }
 
         /// <summary>
@@ -315,7 +201,7 @@ namespace YARG.Gameplay.HUD.DrumSheet
             var sheetNotes = DrumSheetLayout.CreateEliteSheetNotes(eliteNotes);
             _layout.SetNotes(sheetNotes, _notation);
             _hits.UseEliteNotes(sheetNotes);
-            _lastSize = Vector2.zero;
+            Redraw();
         }
 
         private List<EliteDrumNote> GetEliteNotes(Difficulty difficulty)
@@ -372,69 +258,6 @@ namespace YARG.Gameplay.HUD.DrumSheet
             {
                 row.SetPlayableRange(_playableStart, _playableEnd);
             }
-        }
-
-        public void SetTime(double time)
-        {
-            uint tick = _syncTrack.TimeToTick(Math.Max(0, time));
-
-            var size = ((RectTransform) transform).rect.size;
-            bool redraw = size != _lastSize;
-            if (redraw)
-            {
-                _lastSize = size;
-                PositionRows(size);
-            }
-
-            int measureIndex = _layout.FindMeasure(tick);
-            int system = measureIndex / _measuresPerRow;
-            var currentRow = _rows[system % ROW_COUNT];
-            ShowSystem(system, redraw);
-            ShowSystem(system + 1, redraw);
-
-            float cursorX = currentRow.GetCursorX(measureIndex, tick);
-            float progress = cursorX / currentRow.rectTransform.rect.width + 0.5f;
-
-            // The notes themselves never move. Once the cursor is well into a row,
-            // the row that was just played gets replaced by the one after the next.
-            bool keepPrevious = system > 0 && progress < PAGE_TURN_PROGRESS;
-            ShowSystem(keepPrevious ? system - 1 : system + 2, redraw);
-
-            var cursorRect = _cursor.rectTransform;
-            var rowPosition = currentRow.rectTransform.anchoredPosition;
-            cursorRect.anchoredPosition = new Vector2(rowPosition.x + cursorX, rowPosition.y);
-
-            for (int i = 0; i < ROW_COUNT; i++)
-            {
-                int state = _rows[i].GetNoteStateHash();
-                if (state != _rowStates[i])
-                {
-                    _rowStates[i] = state;
-                    _rows[i].SetVerticesDirty();
-                }
-            }
-        }
-
-        private void ShowSystem(int system, bool redraw)
-        {
-            var row = _rows[system % ROW_COUNT];
-            if (redraw || row.System != system)
-            {
-                row.SetSystem(system, _measuresPerRow);
-            }
-        }
-
-        private void PositionRows(Vector2 size)
-        {
-            float rowHeight = (size.y - HEADER_HEIGHT) / ROW_COUNT;
-            for (int i = 0; i < ROW_COUNT; i++)
-            {
-                var rowRect = _rows[i].rectTransform;
-                rowRect.sizeDelta = new Vector2(size.x - MARGIN * 2f, rowHeight);
-                rowRect.anchoredPosition = new Vector2(0f, size.y / 2f - HEADER_HEIGHT - rowHeight * (i + 0.5f));
-            }
-
-            _cursor.rectTransform.sizeDelta = new Vector2(rowHeight * 0.04f, rowHeight * 0.92f);
         }
 
         private void UpdateHeader()

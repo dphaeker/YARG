@@ -834,6 +834,22 @@ namespace YARG.Settings
 
             public SliderSetting SongBackgroundOpacity { get; } = new(1f, 0f, 1f);
             public ToggleSetting StaticVocalsMode { get; } = new(false);
+            public DropdownSetting<PartView> GuitarView { get; } = new(PartView.Highway)
+            {
+                PartView.Highway,
+                PartView.Tab,
+                PartView.SheetMusic
+            };
+
+            public DropdownSetting<PartView> BassView { get; } = new(PartView.Highway)
+            {
+                PartView.Highway,
+                PartView.Tab,
+                PartView.SheetMusic
+            };
+
+            public ToggleSetting VocalSheetMusicView { get; } = new(false);
+            public IntSetting PartSheetMeasuresPerLine { get; } = new(2, 1, 4);
             public ToggleSetting DrumSheetMusicView { get; } = new(false);
             public IntSetting DrumSheetMeasuresPerLine { get; } = new(2, 1, 4);
             public IntSetting DrumSheetPerfectTiming { get; } = new(30, 5, 140);

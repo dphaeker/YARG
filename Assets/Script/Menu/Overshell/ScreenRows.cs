@@ -16,6 +16,7 @@ using YARG.Localization;
 using YARG.Menu.DifficultySelect;
 using YARG.Menu.ProfileList;
 using YARG.Player;
+using YARG.Settings;
 
 namespace YARG.Menu.Overshell
 {
@@ -360,14 +361,19 @@ namespace YARG.Menu.Overshell
                     enabled: !card.IsReady && card.Options.Difficulties.Count > 0);
             }
 
-            if (_game.IsDrumMode(profile.GameMode))
+            if (_game.GetView(profile) is { } currentView)
             {
-                // Picking it switches between the two right away
-                string view = _game.IsDrumSheetView ? "ViewSheetMusic" : "Highway";
+                // Picking it switches to the next one right away
+                string view = currentView switch
+                {
+                    PartView.Tab        => "ViewTab",
+                    PartView.SheetMusic => "ViewSheetMusic",
+                    _                   => "Highway"
+                };
                 rows.Add(ShownRow.Button(
-                    key: RowId.DrumView,
+                    key: RowId.View,
                     body: _game.Text($"Menu.DifficultySelect.Band.{view}"),
-                    pick: RowPick.DRUM_VIEW,
+                    pick: RowPick.VIEW,
                     enabled: !card.IsReady,
                     header: _game.Text("Menu.DifficultySelect.Band.View"),
                     baseHeight: CardView.TWO_LINE_ROW_HEIGHT));

@@ -56,6 +56,7 @@ namespace YARG.Gameplay.Visuals
         // Highways that aren't drawn, because something else (the drum sheet) is shown for their player.
         // The others share the rest of the screen, which starts at _regionStart.
         private readonly HashSet<Camera> _hiddenCameras = new();
+        private bool _isVocalTrackHidden;
         private float _regionStart;
 
         private readonly float[] _curveFactors = new float[MAX_MATRICES];
@@ -176,7 +177,7 @@ namespace YARG.Gameplay.Visuals
 
         public int HighwayCount()
         {
-            return _cameras.Count - (_vocalTrack != null ? 1 : 0) - _hiddenCameras.Count;
+            return _cameras.Count - (_vocalTrack != null && !_isVocalTrackHidden ? 1 : 0) - _hiddenCameras.Count;
         }
 
         public void RecalculateScaleFactors()
@@ -314,6 +315,21 @@ namespace YARG.Gameplay.Visuals
             _needsCameraReset = true;
         }
 
+        /// <summary>
+        /// Stops drawing the vocal track.
+        /// </summary>
+        public void HideVocalTrack()
+        {
+            if (_vocalTrack == null || _isVocalTrackHidden)
+            {
+                return;
+            }
+
+            _isVocalTrackHidden = true;
+            _hiddenCameras.Add(_vocalTrack.GetTrackCamera());
+            _needsCameraReset = true;
+        }
+
         public void SetHorizontalOffsetPx(float horizontalOffsetPx)
         {
             if (_cameras.Count != 1)
@@ -432,6 +448,13 @@ namespace YARG.Gameplay.Visuals
                 {
                     projMatrix = GetOrthographicProjectionMatrix(camera, _vocalTrack.GetVocalLayoutRect());
                     camera.projectionMatrix = projMatrix;
+                    if (_isVocalTrackHidden)
+                    {
+                        _camProjMatrices[i] = GL.GetGPUProjectionMatrix(projMatrix, SystemInfo.graphicsUVStartsAtTop);
+                        _drawnProjMatrices[i] = GL.GetGPUProjectionMatrix(
+                            GetModifiedProjectionMatrix(projMatrix, 0, 1, 1f, 1000f), SystemInfo.graphicsUVStartsAtTop);
+                        continue;
+                    }
                 }
                 else
                 {

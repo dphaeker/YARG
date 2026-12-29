@@ -194,6 +194,10 @@ namespace YARG.Settings
                 nameof(Settings.ReduceFlashingLights),
 
                 new HeaderMetadata("Gameplay", showPreview: true),
+                nameof(Settings.GuitarView),
+                nameof(Settings.BassView),
+                nameof(Settings.VocalSheetMusicView),
+                nameof(Settings.PartSheetMeasuresPerLine),
                 nameof(Settings.DrumSheetMusicView),
                 nameof(Settings.DrumSheetMeasuresPerLine),
                 nameof(Settings.DrumSheetPerfectTiming),

@@ -26,6 +26,7 @@ using YARG.Menu.ProfileList;
 using YARG.Player;
 using YARG.Settings;
 using YARG.Settings.Customization;
+using YARG.Settings.Types;
 
 namespace YARG.Menu.Overshell
 {
@@ -512,12 +513,45 @@ namespace YARG.Menu.Overshell
         public bool IsDrumMode(GameMode mode) =>
             mode is GameMode.FourLaneDrums or GameMode.FiveLaneDrums or GameMode.EliteDrums;
 
-        public bool IsDrumSheetView => SettingsManager.Settings.DrumSheetMusicView.Value;
+        private static DropdownSetting<PartView> GetPartViewSetting(YargProfile profile) =>
+            profile.CurrentInstrument switch
+            {
+                Instrument.ProGuitar_17Fret or Instrument.ProGuitar_22Fret => SettingsManager.Settings.GuitarView,
+                Instrument.ProBass_17Fret or Instrument.ProBass_22Fret     => SettingsManager.Settings.BassView,
+                _                                                          => null
+            };
 
-        public void ToggleDrumSheetView()
+        private ToggleSetting GetSheetMusicSetting(YargProfile profile) =>
+            IsDrumMode(profile.GameMode) ? SettingsManager.Settings.DrumSheetMusicView :
+            profile.GameMode == GameMode.Vocals ? SettingsManager.Settings.VocalSheetMusicView : null;
+
+        /// <summary>How the player's notes will be shown, or <c>null</c> if there's nothing to choose.</summary>
+        public PartView? GetView(YargProfile profile)
         {
-            var setting = SettingsManager.Settings.DrumSheetMusicView;
-            setting.Value = !setting.Value;
+            if (GetSheetMusicSetting(profile) is { } sheetMusic)
+            {
+                return sheetMusic.Value ? PartView.SheetMusic : PartView.Highway;
+            }
+
+            return GetPartViewSetting(profile)?.Value;
+        }
+
+        public void PickNextView(YargProfile profile)
+        {
+            if (GetSheetMusicSetting(profile) is { } sheetMusic)
+            {
+                sheetMusic.Value = !sheetMusic.Value;
+            }
+            else if (GetPartViewSetting(profile) is { } partView)
+            {
+                partView.Value = partView.Value switch
+                {
+                    PartView.Highway => PartView.Tab,
+                    PartView.Tab     => PartView.SheetMusic,
+                    _                => PartView.Highway
+                };
+            }
+
             SettingsManager.SaveSettings();
         }
 

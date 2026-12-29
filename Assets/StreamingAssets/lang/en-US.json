@@ -419,6 +419,7 @@
                 "ChangeProfile": "Change Profile",
                 "View": "View",
                 "ViewSheetMusic": "Sheet Music",
+                "ViewTab": "Tab",
                 "BotsAvailable": "{0} available",
                 "ConfirmTakeProfile": "Take {0}?",
                 "Highway": "Highway",
@@ -3013,6 +3014,32 @@
             "ShowPlayerNameWhenStartingSong": {
                 "Name": "Show Player Name When Starting Song",
                 "Description": "If enabled, the player name and instrument icon will appear when the song starts."
+            },
+            "GuitarView": {
+                "Name": "Real Guitar View",
+                "Description": "Shows real guitar parts as a highway, as a page of tab, or as a page of sheet music with a moving cursor. Players who don't use a page keep their highway next to it. You can also change this from your card when picking a song's difficulty.",
+                "Dropdown": {
+                    "Highway": "Highway",
+                    "Tab": "Tab",
+                    "SheetMusic": "Sheet Music"
+                }
+            },
+            "BassView": {
+                "Name": "Real Bass View",
+                "Description": "Shows real bass parts as a highway, as a page of tab, or as a page of sheet music with a moving cursor. Players who don't use a page keep their highway next to it. You can also change this from your card when picking a song's difficulty.",
+                "Dropdown": {
+                    "Highway": "Highway",
+                    "Tab": "Tab",
+                    "SheetMusic": "Sheet Music"
+                }
+            },
+            "VocalSheetMusicView": {
+                "Name": "Vocal Sheet Music View",
+                "Description": "When enabled, vocals are shown as a page of sheet music with lyrics, and a dot that shows the pitch you're singing. You can also change this from your card when picking a song's difficulty."
+            },
+            "PartSheetMeasuresPerLine": {
+                "Name": "Tab and Vocal Sheet Measures Per Line",
+                "Description": "How many measures fit on each line of the tab or sheet music for guitar, bass and vocals. Use fewer for busier songs."
             },
             "DrumSheetMusicView": {
                 "Name": "Drum Sheet Music View",

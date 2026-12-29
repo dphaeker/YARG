@@ -68,6 +68,8 @@ namespace YARG.Gameplay.Player
             TrackView.RefreshPlayerMenu();
         }
 
+        public void HideHighwayElements() => TrackView.HideHighwayElements();
+
         private void OnStartTapped() => GameManager.TogglePause();
 
         protected void UpdateStartHold()
@@ -734,8 +736,6 @@ namespace YARG.Gameplay.Player
         {
 
         }
-
-        public void HideHighwayElements() => TrackView.HideHighwayElements();
 
         protected override void UpdateVisuals(double visualTime)
         {

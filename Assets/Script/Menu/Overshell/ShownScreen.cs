@@ -48,7 +48,7 @@ namespace YARG.Menu.Overshell
         Toggle,
         Stepper,
         Microphone,
-        DrumView,
+        View,
     }
 
     /// <summary>
@@ -116,7 +116,7 @@ namespace YARG.Menu.Overshell
         Preset,
         Stepper,
         Mic,
-        DrumView,
+        View,
     }
 
     internal enum StepperKind
@@ -158,7 +158,7 @@ namespace YARG.Menu.Overshell
         public static readonly RowPick IGNORE_DEVICE = new(RowPickKind.IgnoreDevice);
         public static readonly RowPick DROP_OUT = new(RowPickKind.DropOut);
         public static readonly RowPick DONE = new(RowPickKind.Done);
-        public static readonly RowPick DRUM_VIEW = new(RowPickKind.DrumView);
+        public static readonly RowPick VIEW = new(RowPickKind.View);
         public static readonly RowPick READY = new(RowPickKind.Ready);
 
         private RowPick(RowPickKind kind)

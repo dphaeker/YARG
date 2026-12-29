@@ -588,8 +588,51 @@ namespace YARG.Gameplay.Player
             }
         }
 
+        /// <summary>A pitch that someone is singing now, in the octave of the note they should sing.</summary>
+        public readonly struct SungPitch
+        {
+            public readonly float Pitch;
+            public readonly bool IsHitting;
+
+            public SungPitch(float pitch, bool isHitting)
+            {
+                Pitch = pitch;
+                IsHitting = isHitting;
+            }
+        }
+
+        private readonly List<SungPitch> _sungPitches = new();
+
+        /// <summary>The pitches that are being sung now, one for each microphone that hears something.</summary>
+        public IReadOnlyList<SungPitch> SungPitches => _sungPitches;
+
+        /// <summary>The part to show as sheet music, for the whole song.</summary>
+        public VocalsPart SheetPart
+        {
+            get
+            {
+                int index = Mathf.Clamp(Player.Profile.HarmonyIndex, 0, _originalAllVocalParts.Count - 1);
+                var part = _originalAllVocalParts[index];
+                return part.NotePhrases.Count > 0
+                    ? part
+                    : _originalAllVocalParts.FirstOrDefault(other => other.NotePhrases.Count > 0) ?? part;
+            }
+        }
+
+        private void AddSungPitch(VocalNote target, float pitch, bool hitting)
+        {
+            float targetPitch = target == null || target.IsNonPitched ? -1f : target.PitchAtSongTime(GameManager.VisualTime);
+            if (targetPitch >= 0f)
+            {
+                pitch += 12f * Mathf.Round((targetPitch - pitch) / 12f);
+            }
+
+            _sungPitches.Add(new SungPitch(pitch, hitting));
+        }
+
         private void UpdateSingNeedle()
         {
+            _sungPitches.Clear();
             for (int mic = 0; mic < _needles.Count; mic++)
             {
                 var needle = _needles[mic];
@@ -618,6 +661,11 @@ namespace YARG.Gameplay.Player
                     part = needle.DisplayPart;
                     target = hitting ? needle.DisplayTarget ?? needle.Target : needle.Target;
                 }
+                if (singing && !_shouldHideNeedle)
+                {
+                    AddSungPitch(target, pitch, hitting);
+                }
+
                 needle.View.Update(target, pitch, singing, hitting, GetNeedleColor(part), GameManager, EngineParams, _shouldHideNeedle);
             }
         }

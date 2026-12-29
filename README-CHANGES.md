@@ -32,6 +32,12 @@ The Real Guitar instrument for lead, rhythm and bass, the highway with strings a
 - When binding a kit, you can click a drum and then hit its pad, in any order.
 - Pads no longer change the speed or restart the section in practice mode.
 
+### Tab and sheet music
+- Guitar and bass can be shown as tab or as sheet music instead of a highway, with bends, slides, hammer-ons, pull-offs, palm mutes and harmonics.
+- Vocals can be shown as sheet music with the lyrics, and a dot at the pitch you're singing.
+- Up to four players can have a page at the same time, and anyone else keeps their highway next to it.
+- Each player picks this on their own card while getting a song ready, or in the settings.
+
 ### Microphone and sound
 - The vocal mic no longer falls behind when a guitar input is opened.
 - Lower sound delay on a Mac.

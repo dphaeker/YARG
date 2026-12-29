@@ -296,6 +296,18 @@ namespace YARG.Gameplay.Player
             }
         }
 
+        /// <summary>The pitch of a string and fret as it's written down (MIDI), without a song's fine tuning.</summary>
+        public int GetWrittenPitch(int stringIndex, int fret)
+        {
+            if (_arrangement != null)
+            {
+                return _arrangement.GetMidiNote(stringIndex, fret);
+            }
+
+            var open = IsBassPart ? StandardBassMidi : StandardGuitarMidi;
+            return open[Math.Clamp(stringIndex, 0, open.Length - 1)] + Math.Max(0, fret);
+        }
+
         private float _nextInputRefresh;
 
         /// <summary>

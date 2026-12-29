@@ -2,6 +2,7 @@
 using UnityEngine;
 using YARG.Core;
 using YARG.Core.Chart;
+using YARG.Settings;
 
 namespace YARG.Gameplay.HUD
 {
@@ -14,7 +15,8 @@ namespace YARG.Gameplay.HUD
         {
             // At the time the chart is loaded, all of the players should be initialized/added
 
-            bool usePadding = GameManager.YargPlayers
+            // Vocals that are shown as sheet music don't need the space at the top
+            bool usePadding = !SettingsManager.Settings.VocalSheetMusicView.Value && GameManager.YargPlayers
                 .Where(player => !player.SittingOut)
                 .Any(player => player.Profile.GameMode is GameMode.Vocals or GameMode.PartyVocals);
 
