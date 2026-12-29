@@ -59,7 +59,7 @@ namespace YARG.Player
         public BaseEngineParameters EngineParameterOverride { get; set; }
 
         public bool IsMissingMicrophone => !IsReplay && Profile.GameMode is (GameMode.Vocals or GameMode.PartyVocals) && !DeviceInfo.HasMicrophoneAssigned && !Profile.IsBot;
-        public bool IsMissingController => !IsReplay && Profile.GameMode is not (GameMode.Vocals or GameMode.PartyVocals) && !DeviceInfo.HasControllerAssigned && !Profile.IsBot;
+        public bool IsMissingController => !IsReplay && Profile.GameMode is not (GameMode.Vocals or GameMode.PartyVocals or GameMode.ProGuitar) && !DeviceInfo.HasControllerAssigned && !Profile.IsBot;
 
         public YargPlayer(YargProfile profile, PlayerDeviceInfo bindings)
         {

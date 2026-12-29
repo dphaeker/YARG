@@ -966,7 +966,7 @@ namespace YARG.Menu.Overshell
         {
             var profile = player.Profile;
             var deviceInfo = player.DeviceInfo;
-            if (profile.IsBot || !deviceInfo.HasControllerAssigned)
+            if (profile.IsBot || !deviceInfo.HasControllerAssigned || profile.GameMode == GameMode.ProGuitar)
             {
                 return false;
             }

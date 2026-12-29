@@ -198,7 +198,8 @@ namespace YARG.Audio.BASS
             {
                 for (int i = 0; Bass.RecordGetDeviceInfo(i, out var info); i++)
                 {
-                    if (!info.IsEnabled || info.IsLoopback || string.IsNullOrEmpty(info.Name))
+                    // "Default" is only an alias of another device: that's what Automatic is for
+                    if (!info.IsEnabled || info.IsLoopback || string.IsNullOrEmpty(info.Name) || IsAlias(info))
                     {
                         continue;
                     }
@@ -233,17 +234,31 @@ namespace YARG.Audio.BASS
         /// <summary>The BASS recording device a choice means, or the system's default input. -1 if there is none.</summary>
         public static int FindBassDevice(Choice choice, out DeviceInfo found)
         {
+            int alias = -1;
+            found = default;
             for (int i = 0; Bass.RecordGetDeviceInfo(i, out var info); i++)
             {
-                if (info.IsEnabled && (choice.Kind == Kind.Bass ? BassDeviceId(info) == choice.Device : info.IsDefault))
+                if (!info.IsEnabled || !(choice.Kind == Kind.Bass ? BassDeviceId(info) == choice.Device : info.IsDefault))
                 {
-                    found = info;
-                    return i;
+                    continue;
                 }
+                if (IsAlias(info))
+                {
+                    // Only if the device itself isn't listed
+                    if (alias < 0)
+                    {
+                        alias = i;
+                        found = info;
+                    }
+                    continue;
+                }
+                found = info;
+                return i;
             }
-            found = default;
-            return -1;
+            return alias;
         }
+
+        private static bool IsAlias(DeviceInfo info) => string.IsNullOrEmpty(info.Driver) && info.Name == "Default";
 
         public static List<string> AsioDriverNames()
         {

@@ -1079,7 +1079,8 @@ namespace YARG.Gameplay.Player
                         {
                             Bass.ChannelStop(recording); // frees the recording too
                         }
-                        if (recordDevice >= 0)
+                        // Not when BASS itself has already been shut down (quitting)
+                        if (recordDevice >= 0 && Bass.RecordGetDeviceInfo(recordDevice, out var info) && info.IsInitialized)
                         {
                             Bass.CurrentRecordingDevice = recordDevice;
                             Bass.RecordFree();

@@ -154,7 +154,7 @@ namespace YARG.Song
                 // With a copy already downloaded, start right away from it and check for updates in the
                 // background (used from the next launch): a slow or blocked connection used to hold the loading
                 // screen for up to half a minute
-                if (Directory.Exists(Path.Combine(SourcesFolder, SOURCE_REPO_FOLDER)))
+                if (File.Exists(Path.Combine(SourcesFolder, SOURCE_REPO_FOLDER, "extra", "index.json")))
                 {
                     DownloadSources().Forget();
                 }
