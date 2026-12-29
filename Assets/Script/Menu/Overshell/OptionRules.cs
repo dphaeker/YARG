@@ -80,7 +80,9 @@ namespace YARG.Menu.Overshell
         public Instrument? AutoSelectedInstrument(Card card)
         {
             var profile = card.Player.Profile;
-            var candidates = new[] { profile.PreferredInstrument, profile.CurrentInstrument };
+            var candidates = profile.GameMode == GameMode.ProGuitar
+                ? new[] { profile.CurrentInstrument, profile.PreferredInstrument }
+                : new[] { profile.PreferredInstrument, profile.CurrentInstrument };
             foreach (var candidate in candidates)
             {
                 bool offered = card.Band.SongInstruments.Contains(candidate);

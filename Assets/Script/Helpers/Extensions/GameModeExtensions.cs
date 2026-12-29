@@ -101,12 +101,12 @@ namespace YARG.Helpers.Extensions
                 },
                 GameMode.Vocals or GameMode.PartyVocals => new()
                 {
-                    (ProfileSettingStrings.MICROPHONES, null)
+                    (ProfileSettingStrings.MICROPHONES, "MICROPHONES")
                 },
                 // Real guitar and bass are heard through an audio input, assigned like a microphone
                 GameMode.ProGuitar => new()
                 {
-                    (ProfileSettingStrings.MICROPHONES, null)
+                    (ProfileSettingStrings.MICROPHONES, "AUDIO INTERFACE")
                 },
                 _ => new()
             };

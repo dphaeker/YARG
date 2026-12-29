@@ -230,7 +230,7 @@ namespace YARG.Gameplay.Player
             {
                 // The guitar cable itself, opened directly (not through the profile's microphones)
                 bool exclusive = SettingsManager.Settings.RealGuitarExclusive.Value;
-                _listener = new RealGuitarListener(exclusive);
+                _listener = new RealGuitarListener(exclusive, ProfileInput());
                 YargLogger.LogFormatInfo("Real guitar: opening the guitar cable ({0})", exclusive ? "exclusive" : "shared");
             }
             catch (Exception exception)
@@ -238,6 +238,15 @@ namespace YARG.Gameplay.Player
                 YargLogger.LogException(exception, "Real guitar: couldn't start listening");
                 _listener = null;
             }
+        }
+
+        /// <summary>The input assigned to the player's profile, or null to use the Guitar Input setting.</summary>
+        private string ProfileInput()
+        {
+            var device = Player.DeviceInfo.Microphone;
+            return !RealGuitarInputs.USES_BASS || device == null
+                ? null
+                : RealGuitarInputs.BassInput(device.Id.EndpointId ?? device.Id.BaseName, device.Id.Channel);
         }
 
         /// <summary>A person playing (not a bot or replay), whose guitar should be heard.</summary>
@@ -346,10 +355,11 @@ namespace YARG.Gameplay.Player
             var old = _listener;
             _listener = null;
             _mic = mic;
+            string input = ProfileInput();
             _reopening = System.Threading.Tasks.Task.Run(() =>
             {
                 old?.Dispose();
-                var listener = new RealGuitarListener(SettingsManager.Settings.RealGuitarExclusive.Value);
+                var listener = new RealGuitarListener(SettingsManager.Settings.RealGuitarExclusive.Value, input);
                 if (_destroyed)
                 {
                     listener.Dispose();

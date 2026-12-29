@@ -416,7 +416,8 @@ namespace YARG.Menu.ProfileList
 
         public async UniTask<bool> PromptAddMicrophone()
         {
-            var dialog = DialogManager.Instance.ShowList("Add Microphone");
+            var dialog = DialogManager.Instance.ShowList(
+                Profile.GameMode == GameMode.ProGuitar ? "Which input is your guitar or bass on?" : "Add Microphone");
             var player = PlayerContainer.GetPlayerFromProfile(Profile);
 
             bool selectedMicrophone = false;
@@ -435,6 +436,11 @@ namespace YARG.Menu.ProfileList
             switch (MicrophoneClaim.TryClaim(player, device, matchSavedBinding))
             {
                 case MicrophoneClaimResult.Claimed:
+                    if (player.Profile.GameMode == GameMode.ProGuitar)
+                    {
+                        KeepOnlyMicrophone(player, device.Id);
+                    }
+
                     return true;
                 case MicrophoneClaimResult.LimitReached:
                     ShowMicrophoneLimitMessage();
@@ -444,6 +450,25 @@ namespace YARG.Menu.ProfileList
                     return false;
                 default:
                     return false;
+            }
+        }
+
+        /// <summary>A guitar has one cable, so a newly picked input replaces the one before it.</summary>
+        private static void KeepOnlyMicrophone(YargPlayer player, MicId id)
+        {
+            if (!player.DeviceInfo.Microphones.Any(mic => mic.Id == id))
+            {
+                return;
+            }
+
+            foreach (var other in player.DeviceInfo.Microphones.Where(mic => mic.Id != id).ToList())
+            {
+                player.DeviceInfo.RemoveMicrophone(other);
+            }
+
+            foreach (var other in player.DeviceInfo.UnresolvedMicrophones.ToList())
+            {
+                player.DeviceInfo.RemoveMicrophone(other);
             }
         }
 
@@ -585,7 +610,12 @@ namespace YARG.Menu.ProfileList
                 return;
             }
 
-            // A real guitar or bass is heard through the Guitar Input setting, so it doesn't need a device
+            // A real guitar or bass can do without (the Guitar Input setting is used then), so cancelling still connects
+            if (!Profile.IsBot && Profile.GameMode == GameMode.ProGuitar && !player.DeviceInfo.HasMicrophoneAssigned)
+            {
+                await PromptAddMicrophone();
+            }
+
             if (!Profile.IsBot && Profile.GameMode != GameMode.ProGuitar && player.DeviceInfo.HasNoDevices)
             {
                 // Prompt the user to select a device

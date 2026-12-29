@@ -238,7 +238,7 @@ namespace YARG.Audio.BASS
             found = default;
             for (int i = 0; Bass.RecordGetDeviceInfo(i, out var info); i++)
             {
-                if (!info.IsEnabled || !(choice.Kind == Kind.Bass ? BassDeviceId(info) == choice.Device : info.IsDefault))
+                if (!info.IsEnabled || !(choice.Kind == Kind.Bass ? (BassDeviceId(info) == choice.Device || info.Name == choice.Device) : info.IsDefault))
                 {
                     continue;
                 }

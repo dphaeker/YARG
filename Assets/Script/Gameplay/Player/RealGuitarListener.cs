@@ -112,10 +112,13 @@ namespace YARG.Gameplay.Player
         private static readonly HashSet<RealGuitarListener> _live = new();
         private static bool _quitHooked;
 
-        public RealGuitarListener(bool exclusive)
+        /// <param name="exclusive">Open the input exclusively (Windows only).</param>
+        /// <param name="input">The input to listen to, or null for the Guitar Input setting.</param>
+        public RealGuitarListener(bool exclusive, string? input = null)
         {
             _exclusive = exclusive;
-            _choice = RealGuitarInputs.Parse(SettingsManager.Settings?.RealGuitarInput?.Value);
+            input ??= SettingsManager.Settings?.RealGuitarInput?.Value ?? RealGuitarInputs.AUTO;
+            _choice = RealGuitarInputs.Parse(input);
             if (RealGuitarInputs.USES_BASS)
             {
                 _exclusive = false; // Windows only
@@ -137,8 +140,9 @@ namespace YARG.Gameplay.Player
                 StartMonitor();
             }
 
-            YargLogger.LogFormatInfo("Real guitar: guitar input setting is {0}",
-                RealGuitarInputs.DisplayName(SettingsManager.Settings?.RealGuitarInput?.Value ?? RealGuitarInputs.AUTO));
+            YargLogger.LogFormatInfo("Real guitar: guitar input is {0}", _choice.Kind == RealGuitarInputs.Kind.Bass
+                ? $"{_choice.Device}, input {_choice.Channel + 1}"
+                : RealGuitarInputs.DisplayName(input));
 
             // Shared from YARG's own ASIO driver: set up here, on the game's thread, like YARG's microphones
             if (_choice.Kind == RealGuitarInputs.Kind.Asio && RealGuitarInputs.IsYargOutput(_choice.Device, OutputName))

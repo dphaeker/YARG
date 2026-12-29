@@ -353,10 +353,18 @@ namespace YARG.Menu.DifficultySelect
             var profile = player.Profile;
             var mode = profile.GameMode;
 
+            // Neither singing nor real guitar and bass need a controller, so those players can pick either
+            bool withoutController = mode is GameMode.Vocals or GameMode.ProGuitar && !profile.IsBot && !player.IsReplay;
+
             if (IsVocalsInstrument(instrument))
             {
-                return mode == GameMode.Vocals && instrument == Instrument.PartyVocals &&
+                return (mode == GameMode.Vocals || withoutController) && instrument == Instrument.PartyVocals &&
                     (profile.IsBot || player.DeviceInfo.HasMicrophoneAssigned || canGetMicrophone);
+            }
+
+            if (withoutController && GameMode.ProGuitar.PossibleInstrumentsForSong(song).Contains(instrument))
+            {
+                return true;
             }
 
             if (!mode.PossibleInstrumentsForSong(song).Contains(instrument))

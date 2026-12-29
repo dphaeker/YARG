@@ -475,7 +475,20 @@ namespace YARG.Menu.Overshell
                 {
                     return false;
                 }
+            }
 
+            // Without a controller, singing and real guitar or bass are picked from the same list
+            if (instrument == Instrument.PartyVocals)
+            {
+                SwitchMode(card.Player, mode: GameMode.Vocals);
+            }
+            else if (instrument.ToNativeGameMode() == GameMode.ProGuitar)
+            {
+                SwitchMode(card.Player, mode: GameMode.ProGuitar);
+            }
+
+            if (instrument == Instrument.PartyVocals)
+            {
                 if (LeaderFor(card) == card)
                 {
                     profile.PartyVocalsChartPreference = chart.Value;
@@ -483,8 +496,9 @@ namespace YARG.Menu.Overshell
             }
 
             Game.PickInstrumentOnProfile(profile, instrument, available: _songInstruments);
-            if (IsEverywhere)
+            if (IsEverywhere || profile.GameMode == GameMode.ProGuitar)
             {
+                // Guitar and bass are different instruments to hold, so the last one picked is always the one to keep
                 profile.PreferredInstrument = instrument;
             }
             if (!Game.IsEnginePresetAllowed(profile.GameMode, profile.EnginePreset))
@@ -854,7 +868,12 @@ namespace YARG.Menu.Overshell
         private void RestartWithChosenProfile(Card card)
         {
             SyncModeToController(card.Player);
-            if (!card.IsControllerlessClickJoin)
+            // Joining with the mouse makes a singer, unless the chosen profile can be played as it is
+            // (a real guitar or bass needs no controller, so it would otherwise be turned into vocals)
+            var chosenMode = card.Player.Profile.GameMode;
+            bool playableAsIs = chosenMode != GameMode.Vocals &&
+                Game.IsModePlayable(card.Player, chosenMode, canGetMicrophone: false);
+            if (!card.IsControllerlessClickJoin || playableAsIs)
             {
                 Initialize(card);
                 return;

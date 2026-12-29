@@ -224,9 +224,6 @@ namespace YARG.Menu.ProfileList
             Profile = profile;
             _profileView = profileView;
 
-            // Profiles can be edited without connecting them. Only their devices need a connected player.
-            bool isConnected = PlayerContainer.IsProfileTaken(Profile);
-
             PopulateDropdownOptions();
             RemoveUnusedDropdownOptions(profile);
 
@@ -306,22 +303,27 @@ namespace YARG.Menu.ProfileList
             _microphonesList.SetActive(!profile.IsBot && Profile.GameMode is (GameMode.Vocals or GameMode.PartyVocals or GameMode.ProGuitar));
 
             EnableSettingsForGameMode();
-            if (!isConnected)
-            {
-                HideSidebarRowOf(_controllersList);
-                HideSidebarRowOf(_microphonesList);
-            }
         }
 
-        private void HideSidebarRowOf(GameObject list)
+        /// <summary>
+        /// Devices belong to a connected player, so adding one to a profile that isn't connected connects it first.
+        /// </summary>
+        private bool EnsureConnected()
         {
-            foreach (Transform row in _sidebarContent.transform)
+            if (PlayerContainer.IsProfileTaken(Profile))
             {
-                if (list.transform.IsChildOf(row))
-                {
-                    row.gameObject.SetActive(false);
-                }
+                return true;
             }
+
+            var profile = Profile;
+            if (!_profileListMenu.CanConnectProfile ||
+                PlayerContainer.CreatePlayerFromProfile(profile, resolveDevices: true) is null)
+            {
+                return false;
+            }
+
+            _profileListMenu.RefreshProfileList(profile);
+            return true;
         }
 
         private void EnableSettingsForGameMode()
@@ -359,7 +361,14 @@ namespace YARG.Menu.ProfileList
                     child.gameObject.SetActive(true);
                     if (settingInfo.Value.overrideText is not null)
                     {
-                        child.gameObject.transform.Find("Option Name").GetComponent<TextMeshProUGUI>().text = settingInfo.Value.overrideText;
+                        // The device rows have their name inside a header, next to the add button
+                        var label = child.Find("Option Name");
+                        if (label == null)
+                        {
+                            label = child.Find("Header/Option Name");
+                        }
+
+                        label.GetComponent<TextMeshProUGUI>().text = settingInfo.Value.overrideText;
                     }
                 }
             }
@@ -425,7 +434,7 @@ namespace YARG.Menu.ProfileList
 
         public async void AddController()
         {
-            if (!PlayerContainer.IsProfileTaken(Profile))
+            if (!EnsureConnected())
             {
                 return;
             }
@@ -439,7 +448,7 @@ namespace YARG.Menu.ProfileList
 
         public async void AddMicrophone()
         {
-            if (!PlayerContainer.IsProfileTaken(Profile))
+            if (!EnsureConnected())
             {
                 return;
             }
@@ -453,6 +462,9 @@ namespace YARG.Menu.ProfileList
             var player = PlayerContainer.GetPlayerFromProfile(Profile);
             if (player is null)
             {
+                // Not connected: don't leave the previous profile's devices on show
+                _controllersList.transform.DestroyChildren();
+                _noControllersText.gameObject.SetActive(false);
                 return;
             }
 
@@ -476,6 +488,8 @@ namespace YARG.Menu.ProfileList
             var player = PlayerContainer.GetPlayerFromProfile(Profile);
             if (player is null)
             {
+                _microphonesList.transform.DestroyChildren();
+                _noMicrophonesText.gameObject.SetActive(false);
                 return;
             }
 
