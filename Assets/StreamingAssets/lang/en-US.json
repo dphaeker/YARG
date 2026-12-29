@@ -30,7 +30,7 @@
             "EliteDrums": "MIDI Drumkit",
             "FourLaneDrums": "Drumkit (4-Lane, Pro)",
             "FiveLaneDrums": "Drumkit (5-Lane)",
-            "ProGuitar": "Pro Guitar (17-Fret, 22-Fret)",
+            "ProGuitar": "Pro Guitar / Real Guitar",
             "ProKeys": "Keys (5-Lane, Pro)",
             "Menu": "Menu Navigation",
             "Vocals": "Vocals",
@@ -63,10 +63,10 @@
             "ProDrums": "Pro Drums",
             "FiveLaneDrums": "5-Lane Drums",
             "EliteDrums": "Elite Drums",
-            "ProGuitar_17Fret": "Pro Guitar (17-Fret)",
-            "ProGuitar_22Fret": "Pro Guitar (22-Fret)",
+            "ProGuitar_17Fret": "Real Guitar (Rhythm)",
+            "ProGuitar_22Fret": "Real Guitar (Lead)",
             "ProBass_17Fret": "Pro Bass (17-Fret)",
-            "ProBass_22Fret": "Pro Bass (22-Fret)",
+            "ProBass_22Fret": "Real Bass",
             "ProKeys": "Pro Keys",
             "Vocals": "Vocals",
             "Harmony": "Harmony",
@@ -107,6 +107,7 @@
             "Year": "Year",
             "DateAdded": "Date Added",
             "Playable": "Playable Songs",
+            "RealGuitar": "Real Guitar",
             "FiveFretGuitar": "Guitar (5-Fret)",
             "FiveFretBass": "Bass (5-Fret)",
             "FiveFretRhythm": "Rhythm (5-Fret)",
@@ -122,10 +123,10 @@
             "FiveLaneDrums": "Drums (5-Lane)",
             "EliteDrums": "Elite Drums",
             "AggregateDrums": "Aggregate Drums",
-            "ProGuitar_17": "Pro Guitar (17-Fret)",
-            "ProGuitar_22": "Pro Guitar (22-Fret)",
+            "ProGuitar_17": "Real Guitar (Rhythm)",
+            "ProGuitar_22": "Real Guitar (Lead)",
             "ProBass_17": "Pro Bass (17-Fret)",
-            "ProBass_22": "Pro Bass (22-Fret)",
+            "ProBass_22": "Real Bass",
             "ProKeys": "Pro Keys",
             "Vocals": "Vocals",
             "Harmony": "Harmony",
@@ -2015,6 +2016,8 @@
             "Calibration": "Calibration",
             "OffsetCalibration": "Offset Calibration",
             "Input": "Input",
+            "RealGuitarStringColors": "Real Guitar String Colors",
+            "RealGuitarHighway": "Real Guitar Highway",
             "PresetSettings": "Preset Settings",
             "Debug": "Debug",
             "Advanced": "Advanced",
@@ -2057,6 +2060,8 @@
             "ExportSongsCsv": "CSV",
             "ExportSongsWeb": "Web Page",
             "OpenCalibrator": "Open Calibrator",
+            "ResetRealGuitarStringColors": "Reset String Colors",
+            "RescanRealGuitarInputs": "Rescan Guitar Inputs",
             "OpenVenueFolder": "Open Backgrounds/Venue Folder",
             "AddFolder": "Add Folder",
             "RefreshCache": "Scan Songs",
@@ -2881,6 +2886,70 @@
             "DMXPulseDuration": {
                 "Name": "DMX Pulse Duration (MS)",
                 "Description": "How long a DMX channel stays on after receiving a trigger, in milliseconds. Increase this value if lights are not firing reliably. Set to 0 to disable pulse stretching entirely."
+            },
+            "RealGuitarMissVolume": {
+                "Name": "Real Guitar Miss Sound Volume",
+                "Description": "How loud the string clunk is when you miss a note on Real Guitar or Real Bass. 2 is the default; go up to 3 to hear it over a loud song. SFX Volume also applies."
+            },
+            "RealGuitarInput": {
+                "Name": "Guitar Input",
+                "Description": "Where Real Guitar hears your guitar. On a Mac, Automatic listens to the default input chosen in System Settings, on whichever jack the guitar is plugged into. On Windows, Automatic uses a Real Tone Cable, and any other audio interface works too: pick its Windows input, or one of its ASIO inputs for the lowest delay. Press Rescan Guitar Inputs after plugging something in, and to list each ASIO driver's inputs by name."
+            },
+            "RealGuitarExclusive": {
+                "Name": "Real Guitar Exclusive Mode",
+                "Description": "Real Guitar takes the guitar input for itself while you play (exclusive mode), for the least delay. Turn off if another program needs the input at the same time. ASIO inputs are always direct, so this doesn't apply to them, and it has no effect on a Mac."
+            },
+            "RealGuitarString1Color": {
+                "Name": "String 1 (low E)",
+                "Description": "The color of string 1 (low E) on the Real Guitar highway, its notes and the tuner. Applies to every player on this PC."
+            },
+            "RealGuitarString2Color": {
+                "Name": "String 2 (A)",
+                "Description": "The color of string 2 (A) on the Real Guitar highway, its notes and the tuner. Applies to every player on this PC."
+            },
+            "RealGuitarString3Color": {
+                "Name": "String 3 (D)",
+                "Description": "The color of string 3 (D) on the Real Guitar highway, its notes and the tuner. Applies to every player on this PC."
+            },
+            "RealGuitarString4Color": {
+                "Name": "String 4 (G)",
+                "Description": "The color of string 4 (G) on the Real Guitar highway, its notes and the tuner. Applies to every player on this PC."
+            },
+            "RealGuitarString5Color": {
+                "Name": "String 5 (B)",
+                "Description": "The color of string 5 (B) on the Real Guitar highway, its notes and the tuner. Applies to every player on this PC."
+            },
+            "RealGuitarString6Color": {
+                "Name": "String 6 (high e)",
+                "Description": "The color of string 6 (high e) on the Real Guitar highway, its notes and the tuner. Applies to every player on this PC."
+            },
+            "RealGuitarHearGuitar": {
+                "Name": "Hear My Guitar",
+                "Description": "Plays your guitar through the same speakers as YARG while you play Real Guitar. Off: the cable is only used to check your notes, and you hear just the song. Applies from the next song."
+            },
+            "RealGuitarClearChords": {
+                "Name": "Clear Chords",
+                "Description": "Chords are a thin frame with a gem only on each string's fret, open strings are thin lines, and the targets at the strings show only the next chord. Off: the older look, with solid bars across the hand."
+            },
+            "RealGuitarRepeatOutlines": {
+                "Name": "Smaller Repeated Chords",
+                "Description": "When a chord comes again (same frets, even if a strum leaves out a string), it's drawn as a short box with a blue tint and a white outline, so strummed passages stay clean. New chords stay full size."
+            },
+            "RealGuitarHandLane": {
+                "Name": "Hand Position Lane",
+                "Description": "Glowing lane edges run up the highway on each side of the frets your hand covers, so you can see where your hand goes before the notes arrive."
+            },
+            "RealGuitarZoomCamera": {
+                "Name": "Zoom on the Hand",
+                "Description": "Rocksmith's view: the camera sits close to the strings and looks down the highway, the neck is turned a little so it runs off to the right, and the view zooms in on the frets in use. Off: a fixed number of frets and the older, straight-on view. Applies from the next song."
+            },
+            "RealGuitarOneChordNumber": {
+                "Name": "One Fret Number per Chord",
+                "Description": "Each chord shows one fret number, under its lowest fret at the foot of its frame. Off: a number under every fret of the chord, plus the fret markers 3, 5, 7, 9 and 12."
+            },
+            "RealGuitarVolume": {
+                "Name": "Real Guitar Volume",
+                "Description": "How loud you hear your own guitar while playing Real Guitar, when Hear My Guitar is on."
             },
             "PlaybackBufferLength": {
                 "Name": "Playback Buffer Length",

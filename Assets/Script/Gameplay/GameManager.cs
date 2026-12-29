@@ -652,6 +652,13 @@ namespace YARG.Gameplay
 
         public void SetPaused(bool paused)
         {
+            // The tuner holds the song itself; pausing on top of it (focus loss, a controller unplugged) would
+            // leave the song stuck
+            if (YARG.Gameplay.HUD.RealGuitarTuner.Active != null)
+            {
+                return;
+            }
+
             // Does not delegate out to _songRunner.SetPaused since we need extra logic
             if (paused)
             {
@@ -1005,6 +1012,13 @@ namespace YARG.Gameplay
 
         public void TogglePause()
         {
+            // Before a real guitar song starts, the tuner is up: the pause button skips it instead
+            if (YARG.Gameplay.HUD.RealGuitarTuner.Active != null)
+            {
+                YARG.Gameplay.HUD.RealGuitarTuner.Active.OnPausePressed();
+                return;
+            }
+
             if (IsHudEditing)
             {
                 SetEditHUD(on: false);

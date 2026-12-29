@@ -305,7 +305,7 @@ namespace YARG.Menu.ProfileList
             _deleteButton.SetActive(!profile.IsBot && Profile.Avatar != null);
             _editButton.SetActive(!profile.IsBot);
             _controllersList.SetActive(!profile.IsBot);
-            _microphonesList.SetActive(!profile.IsBot && Profile.GameMode is (GameMode.Vocals or GameMode.PartyVocals));
+            _microphonesList.SetActive(!profile.IsBot && Profile.GameMode is (GameMode.Vocals or GameMode.PartyVocals or GameMode.ProGuitar));
 
             EnableSettingsForGameMode();
         }

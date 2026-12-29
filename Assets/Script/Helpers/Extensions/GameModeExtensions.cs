@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using YARG.Assets.Script.Helpers;
@@ -100,6 +100,11 @@ namespace YARG.Helpers.Extensions
                     (ProfileSettingStrings.PRO_KEYS_CHORD_NAMES, null),
                 },
                 GameMode.Vocals or GameMode.PartyVocals => new()
+                {
+                    (ProfileSettingStrings.MICROPHONES, null)
+                },
+                // Real guitar and bass are heard through an audio input, assigned like a microphone
+                GameMode.ProGuitar => new()
                 {
                     (ProfileSettingStrings.MICROPHONES, null)
                 },

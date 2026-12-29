@@ -606,6 +606,105 @@ namespace YARG.Settings
             public VolumeSetting VocalMonitoring { get; } =
                 new(0.7f, 1f, VocalMonitoringCallback);
 
+            /// <summary>The input Real Guitar listens to: automatic (Real Tone Cable), a Windows input or an ASIO input</summary>
+            public RealGuitarInputSetting RealGuitarInput { get; } = new(YARG.Audio.BASS.RealGuitarInputs.AUTO);
+
+            /// <summary>Lists the guitar inputs again, and looks inside each ASIO driver for its input channels</summary>
+            public void RescanRealGuitarInputs()
+            {
+                RealGuitarInput.UpdateValues();
+                YARG.Audio.BASS.RealGuitarInputs.ProbeAsioDrivers(OutputDevice.Value, () =>
+                {
+                    // Back on the game's thread to refresh the list with the channels found
+                    YARG.UnityMainThreadCallback.QueueEvent(() =>
+                    {
+                        RealGuitarInput.UpdateValues();
+                        YARG.Menu.Settings.SettingsMenu.Instance?.RefreshAndKeepPosition();
+                    });
+                });
+                YARG.Menu.Settings.SettingsMenu.Instance?.RefreshAndKeepPosition();
+            }
+
+            /// <summary>Real Guitar opens the guitar cable exclusively (exclusive mode)</summary>
+            public ToggleSetting RealGuitarExclusive { get; } = new(true);
+
+            /// <summary>Real Guitar plays your guitar back through the speakers (off: you only hear the song)</summary>
+            public ToggleSetting RealGuitarHearGuitar { get; } = new(false);
+
+            /// <summary>How loud you hear your own guitar in Real Guitar</summary>
+            public VolumeSetting RealGuitarVolume { get; } = new(0.8f);
+
+            /// <summary>How loud Real Guitar's miss sound is, on top of SFX Volume (2 by default, up to 3x)</summary>
+            public VolumeSetting RealGuitarMissVolume { get; } = new(2f, 3f);
+
+            /// <summary>Real Guitar chords: a thin frame with gems only on the played frets, and strike-line targets for the next chord only</summary>
+            public ToggleSetting RealGuitarClearChords { get; } = new(true);
+
+            /// <summary>Real Guitar: a chord the same as the one before it is just an empty outline</summary>
+            public ToggleSetting RealGuitarRepeatOutlines { get; } = new(true);
+
+            /// <summary>Real Guitar: glowing lane edges up the highway around the hand's frets</summary>
+            public ToggleSetting RealGuitarHandLane { get; } = new(true);
+
+            /// <summary>Real Guitar: the view zooms in on the frets in use and the camera looks further down the highway</summary>
+            public ToggleSetting RealGuitarZoomCamera { get; } = new(true);
+
+            /// <summary>Real Guitar: one fret number per chord (its lowest fret) instead of a number for each fret</summary>
+            public ToggleSetting RealGuitarOneChordNumber { get; } = new(true);
+
+            /// <summary>Real Guitar string colors, low E to high e (the same for every player on this PC)</summary>
+            public static readonly Color[] DefaultRealGuitarStringColors =
+            {
+                new Color32(0xE8, 0x41, 0x4B, 0xFF), // E  red
+                new Color32(0xF2, 0xC2, 0x30, 0xFF), // A  yellow
+                new Color32(0x3D, 0x8F, 0xF2, 0xFF), // D  blue
+                new Color32(0xF2, 0x8A, 0x2E, 0xFF), // G  orange
+                new Color32(0x3F, 0xBF, 0x5F, 0xFF), // B  green
+                new Color32(0xA8, 0x65, 0xF0, 0xFF), // e  purple
+            };
+
+            public ColorSetting RealGuitarString1Color { get; } = new(DefaultRealGuitarStringColors[0], false);
+
+            public ColorSetting RealGuitarString2Color { get; } = new(DefaultRealGuitarStringColors[1], false);
+
+            public ColorSetting RealGuitarString3Color { get; } = new(DefaultRealGuitarStringColors[2], false);
+
+            public ColorSetting RealGuitarString4Color { get; } = new(DefaultRealGuitarStringColors[3], false);
+
+            public ColorSetting RealGuitarString5Color { get; } = new(DefaultRealGuitarStringColors[4], false);
+
+            public ColorSetting RealGuitarString6Color { get; } = new(DefaultRealGuitarStringColors[5], false);
+
+            private ColorSetting[] _realGuitarStringColorSettings;
+            private ColorSetting[] RealGuitarStringColorSettings => _realGuitarStringColorSettings ??= new[]
+            {
+                RealGuitarString1Color, RealGuitarString2Color, RealGuitarString3Color,
+                RealGuitarString4Color, RealGuitarString5Color, RealGuitarString6Color,
+            };
+
+            /// <summary>A string's color from the settings (strings past the sixth, e.g. a 7-string, reuse the last)</summary>
+            public Color RealGuitarStringColor(int stringIndex)
+            {
+                var settings = RealGuitarStringColorSettings;
+                var color = settings[Mathf.Clamp(stringIndex, 0, settings.Length - 1)].Value;
+                color.a = 1f;
+                return color;
+            }
+
+            /// <summary>Reads a string's color even before the settings have loaded (then the default)</summary>
+            public static Color GetRealGuitarStringColor(int stringIndex) =>
+                SettingsManager.Settings?.RealGuitarStringColor(stringIndex)
+                ?? DefaultRealGuitarStringColors[Mathf.Clamp(stringIndex, 0, DefaultRealGuitarStringColors.Length - 1)];
+
+            public void ResetRealGuitarStringColors()
+            {
+                var settings = RealGuitarStringColorSettings;
+                for (int i = 0; i < settings.Length; i++)
+                {
+                    settings[i].Value = DefaultRealGuitarStringColors[i];
+                }
+            }
+
             public VolumeSetting VocalReverb { get; } =
                 new(0.25f, 1f, VocalReverbCallback);
 

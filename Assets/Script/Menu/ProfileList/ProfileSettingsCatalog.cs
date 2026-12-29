@@ -31,6 +31,7 @@ namespace YARG.Menu.ProfileList
             GameMode.FiveLaneDrums,
             GameMode.Vocals,
             GameMode.ProKeys,
+            GameMode.ProGuitar,
         };
 
         public static readonly StarPowerActivationType[] STAR_POWER_ACTIVATION_TYPES =
