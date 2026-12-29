@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using NUnit.Framework;
 using YARG.Core;
 using YARG.Core.Chart;
@@ -20,7 +21,6 @@ namespace YARG.Tests.EditMode
             "[SyncTrack]\n{\n  0 = TS 4\n  0 = B 120000\n}\n" +
             "[ExpertDrums]\n{\n  0 = N 0 0\n  480 = N 1 0\n  960 = N 0 0\n  1440 = N 1 0\n  1800 = N 1 0\n  3840 = N 0 0\n}\n";
 
-        private object _layout;
         private IList _measures;
 
         [SetUp]
@@ -29,12 +29,58 @@ namespace YARG.Tests.EditMode
             var chart = SongChart.FromDotChart(ParseSettings.Default_Chart, CHART);
             var notes = chart.FourLaneDrums.GetDifficulty(Difficulty.Expert).Notes;
             Assert.That(notes, Has.Count.EqualTo(6));
+            _measures = CreateMeasures(chart, notes);
+        }
 
+        // Eighth notes on the hi-hat, with a snare after the first one and a kick after the second one
+        private const string OFFBEAT_CHART =
+            "[Song]\n{\n  Resolution = 480\n}\n" +
+            "[SyncTrack]\n{\n  0 = TS 4\n  0 = B 120000\n}\n" +
+            "[ExpertDrums]\n{\n  0 = N 2 0\n  0 = N 66 0\n  120 = N 1 0\n  240 = N 2 0\n  240 = N 66 0\n  360 = N 0 0\n}\n";
+
+        [Test]
+        public void DrumsBetweenHiHatsDoNotShortenThem()
+        {
+            var chart = SongChart.FromDotChart(ParseSettings.Default_Chart, OFFBEAT_CHART);
+            var measures = CreateMeasures(chart, chart.ProDrums.GetDifficulty(Difficulty.Expert).Notes);
+            object group = ((IList) Get(measures[0], "Groups"))[0];
+
+            Assert.That((IList) Get(group, "Chords"), Has.Count.EqualTo(4));
+            Assert.That(GetFlags(group, "Upper"), Is.EqualTo(new[] { 1, 1 }));
+            Assert.That(GetFlags(group, "Lower"), Is.EqualTo(new[] { 1, 2 }));
+
+            // The drums start a sixteenth late
+            Assert.That(Get(group, "HasRest"), Is.False);
+            Assert.That(Get(Get(group, "Upper"), "HasRest"), Is.False);
+            Assert.That(Get(Get(group, "Lower"), "HasRest"), Is.True);
+            Assert.That(Get(Get(group, "Lower"), "RestFlags"), Is.EqualTo(2));
+        }
+
+        private static object Get(object target, string field)
+        {
+            return target.GetType().GetField(field).GetValue(target);
+        }
+
+        private static int[] GetFlags(object group, string voice)
+        {
+            var onsets = (IList) Get(Get(group, voice), "Onsets");
+            var flags = new int[onsets.Count];
+            for (int i = 0; i < flags.Length; i++)
+            {
+                flags[i] = (int) Get(onsets[i], "Flags");
+            }
+
+            return flags;
+        }
+
+        private static IList CreateMeasures(SongChart chart, List<DrumNote> notes)
+        {
             var type = Type.GetType("YARG.Gameplay.HUD.DrumSheet.DrumSheetLayout, Assembly-CSharp", true);
-            _layout = Activator.CreateInstance(type, chart);
-            var sheetNotes = type.GetMethod("CreateSheetNotes").Invoke(_layout, new object[] { notes });
-            type.GetMethod("SetNotes").Invoke(_layout, new[] { sheetNotes });
-            _measures = (IList) type.GetProperty("Measures").GetValue(_layout);
+            object layout = Activator.CreateInstance(type, chart);
+            var notation = Type.GetType("YARG.Gameplay.HUD.DrumSheet.DrumSheetNotation, Assembly-CSharp", true);
+            var sheetNotes = type.GetMethod("CreateSheetNotes").Invoke(layout, new object[] { notes });
+            type.GetMethod("SetNotes").Invoke(layout, new[] { sheetNotes, Enum.ToObject(notation, 0) });
+            return (IList) type.GetProperty("Measures").GetValue(layout);
         }
 
         [TestCase(0u)]

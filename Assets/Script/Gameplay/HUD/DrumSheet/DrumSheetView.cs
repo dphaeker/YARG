@@ -261,7 +261,7 @@ namespace YARG.Gameplay.HUD.DrumSheet
             }
 
             _notes = notes;
-            _layout.SetNotes(_layout.CreateSheetNotes(notes));
+            _layout.SetNotes(_layout.CreateSheetNotes(notes), _notation);
 
             // Force the rows to be redrawn
             _lastSize = Vector2.zero;
@@ -295,7 +295,7 @@ namespace YARG.Gameplay.HUD.DrumSheet
             _playableNotes = null;
             SetNotation(_chart, DrumSheetNotation.Elite);
             var sheetNotes = DrumSheetLayout.CreateEliteSheetNotes(eliteNotes);
-            _layout.SetNotes(sheetNotes);
+            _layout.SetNotes(sheetNotes, _notation);
             _hits.UseEliteNotes(sheetNotes);
             _lastSize = Vector2.zero;
         }

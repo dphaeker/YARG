@@ -13,9 +13,9 @@ namespace YARG.Gameplay.HUD.DrumSheet
     public class DrumSheetRow : MaskableGraphic
     {
         // Vertical size of a row, in staff spaces (the distance between two staff lines)
-        private const float ROW_HEIGHT_SPACES = 12.5f;
+        private const float ROW_HEIGHT_SPACES = 14.5f;
         // Distance from the bottom of the row to the bottom staff line, in staff spaces
-        private const float STAFF_BOTTOM_SPACES = 2f;
+        private const float STAFF_BOTTOM_SPACES = 4f;
 
         private const float CLEF_WIDTH           = 3f;
         private const float MEASURE_PADDING      = 1.6f;
@@ -25,8 +25,17 @@ namespace YARG.Gameplay.HUD.DrumSheet
         private const float HEAD_HALF_HEIGHT = 0.46f;
         private const float HEAD_SHIFT       = HEAD_HALF_WIDTH * 2f - 0.1f;
 
-        private const int STEM_STEPS       = 7;
-        private const int LOWEST_BEAM_STEP = 14;
+        private const int STEM_STEPS       = 6;
+        private const int LOWEST_BEAM_STEP = 13;
+
+        // The same for the drums, which have their stems down
+        private const int DOWN_STEM_STEPS   = 6;
+        private const int HIGHEST_DOWN_BEAM = -2;
+
+        // Where the rest goes if only one of the voices has one
+        private const int REST_STEP       = 4;
+        private const int UPPER_REST_STEP = 11;
+        private const int LOWER_REST_STEP = 1;
 
         private static readonly Color InkColor  = new(0.10f, 0.10f, 0.12f);
         private static readonly Color GrayColor = new(0.70f, 0.69f, 0.67f);
@@ -168,9 +177,9 @@ namespace YARG.Gameplay.HUD.DrumSheet
                 hash = unchecked(hash * 31 + _hits.GetHits(_firstMeasure + i).Count);
                 foreach (var group in _layout.Measures[_firstMeasure + i].Groups)
                 {
-                    foreach (var onset in group.Onsets)
+                    foreach (var chord in group.Chords)
                     {
-                        foreach (var note in onset.Note.AllNotes)
+                        foreach (var note in chord.AllNotes)
                         {
                             hash = unchecked(hash * 31 + (note.WasMissed ? 1 : 0));
                         }
@@ -190,12 +199,12 @@ namespace YARG.Gameplay.HUD.DrumSheet
             {
                 var measure = _layout.Measures[_firstMeasure + i];
 
-                AddText(ref used, (_firstMeasure + i + 1).ToString(), _barX[i] + 0.1f * _space, GetStepY(-1.8f), 1.1f,
+                AddText(ref used, (_firstMeasure + i + 1).ToString(), _barX[i] + 0.1f * _space, GetStepY(14f), 1.1f,
                     TextAlignmentOptions.Left, FontStyles.Normal);
 
                 if (measure.Section != null)
                 {
-                    AddText(ref used, measure.Section, _barX[i] + 0.1f * _space, GetStepY(19f), 1.6f,
+                    AddText(ref used, measure.Section, _barX[i] + 0.1f * _space, GetStepY(19.6f), 1.6f,
                         TextAlignmentOptions.Left, FontStyles.Bold);
                 }
 
@@ -210,14 +219,18 @@ namespace YARG.Gameplay.HUD.DrumSheet
 
                 foreach (var group in measure.Groups)
                 {
-                    if (!group.IsTriplet)
+                    // Once is enough if both voices have triplets
+                    bool isUpper = group.Upper.IsTriplet;
+                    var voice = isUpper ? group.Upper : group.Lower;
+                    if (!voice.IsTriplet)
                     {
                         continue;
                     }
 
-                    float middle = (GetNoteX(i, group.Start) + GetNoteX(i, group.Onsets[^1].Tick)) / 2f;
-                    AddText(ref used, "3", middle + HEAD_HALF_WIDTH * _space, GetStepY(GetBeamStep(group) + 1.8f), 1.4f,
-                        TextAlignmentOptions.Center, FontStyles.Italic);
+                    float middle = (GetNoteX(i, group.Start) + GetNoteX(i, voice.Onsets[^1].Tick)) / 2f;
+                    float step = GetBeamStep(voice, isUpper) + (isUpper ? 1.8f : -1.8f);
+                    AddText(ref used, "3", middle + (isUpper ? HEAD_HALF_WIDTH : -HEAD_HALF_WIDTH) * _space, GetStepY(step),
+                        1.4f, TextAlignmentOptions.Center, FontStyles.Italic);
                 }
             }
 
@@ -327,10 +340,11 @@ namespace YARG.Gameplay.HUD.DrumSheet
             {
                 if (group.HasRest)
                 {
-                    DrawRest(GetNoteX(i, group.Start), group.RestFlags, group.RestDotted);
+                    DrawRest(GetNoteX(i, group.Start), REST_STEP, group.RestFlags, group.RestDotted);
                 }
 
-                DrawGroup(i, group);
+                DrawVoice(i, group, group.Upper, true);
+                DrawVoice(i, group, group.Lower, false);
             }
         }
 
@@ -364,9 +378,9 @@ namespace YARG.Gameplay.HUD.DrumSheet
             };
         }
 
-        private void DrawRest(float x, int flags, bool dotted)
+        private void DrawRest(float x, int step, int flags, bool dotted)
         {
-            float y = GetStepY(4);
+            float y = GetStepY(step);
             if (flags == 0)
             {
                 for (int i = 0; i + 1 < QuarterRest.Length; i++)
@@ -396,19 +410,28 @@ namespace YARG.Gameplay.HUD.DrumSheet
 
             if (dotted)
             {
-                DrawEllipse(new Vector2(x + 0.95f * _space, GetStepY(5)), 0.2f * _space, 0.2f * _space, 0f, InkColor);
+                DrawEllipse(new Vector2(x + 0.95f * _space, GetStepY(step + 1)), 0.2f * _space, 0.2f * _space, 0f, InkColor);
             }
         }
 
-        private void DrawGroup(int measureIndex, DrumSheetLayout.Group group)
+        private void DrawVoice(int measureIndex, DrumSheetLayout.Group group, DrumSheetLayout.Voice voice, bool isUpper)
         {
-            var onsets = group.Onsets;
+            var onsets = voice.Onsets;
             if (onsets.Count == 0)
             {
                 return;
             }
 
-            float beamY = GetStepY(GetBeamStep(group));
+            if (voice.HasRest)
+            {
+                DrawRest(GetNoteX(measureIndex, group.Start), isUpper ? UPPER_REST_STEP : LOWER_REST_STEP,
+                    voice.RestFlags, voice.RestDotted);
+            }
+
+            // Stems go up on the right side of the note, or down on the left side
+            float direction = isUpper ? 1f : -1f;
+            float stemOffset = direction * (HEAD_HALF_WIDTH - 0.07f) * _space;
+            float beamY = GetStepY(GetBeamStep(voice, isUpper));
             float stemThickness = 0.14f * _space;
             float beamThickness = 0.5f * _space;
             float beamSpacing = 0.78f * _space;
@@ -418,50 +441,55 @@ namespace YARG.Gameplay.HUD.DrumSheet
                 var onset = onsets[i];
                 float x = GetNoteX(measureIndex, onset.Tick);
                 var stemColor = IsPlayable(onset) ? InkColor : GrayColor;
-                float stemX = x + (HEAD_HALF_WIDTH - 0.07f) * _space;
+                float stemX = x + stemOffset;
 
-                int lowest = DrawHeads(group, onset, x);
-                DrawRect(stemX - stemThickness / 2f, GetStepY(lowest), stemX + stemThickness / 2f, beamY, stemColor);
+                float stemStart = GetStepY(DrawHeads(voice, onset, x, isUpper));
+                DrawRect(stemX - stemThickness / 2f, Mathf.Min(stemStart, beamY), stemX + stemThickness / 2f,
+                    Mathf.Max(stemStart, beamY), stemColor);
 
                 bool hasPrevious = i > 0 && onsets[i - 1].Flags > 0;
                 bool hasNext = i + 1 < onsets.Count && onsets[i + 1].Flags > 0;
                 float nextStemX = i + 1 < onsets.Count
-                    ? GetNoteX(measureIndex, onsets[i + 1].Tick) + (HEAD_HALF_WIDTH - 0.07f) * _space
+                    ? GetNoteX(measureIndex, onsets[i + 1].Tick) + stemOffset
                     : 0f;
 
                 for (int level = 0; level < onset.Flags; level++)
                 {
-                    float y = beamY - level * beamSpacing;
+                    // The other beams are between the first one and the notes
+                    float y = beamY - direction * level * beamSpacing;
                     if (!hasPrevious && !hasNext)
                     {
                         // Nothing to connect to, so draw a flag
-                        DrawLine(new Vector2(stemX, y - 0.1f * _space), new Vector2(stemX + 0.8f * _space, y - 1.1f * _space),
-                            0.3f * _space, stemColor);
+                        DrawLine(new Vector2(stemX, y - direction * 0.1f * _space),
+                            new Vector2(stemX + 0.8f * _space, y - direction * 1.1f * _space), 0.3f * _space, stemColor);
                         continue;
                     }
 
+                    float beamBottom = isUpper ? y - beamThickness : y;
                     if (hasNext && onsets[i + 1].Flags > level)
                     {
-                        DrawRect(stemX - stemThickness / 2f, y - beamThickness, nextStemX + stemThickness / 2f, y, stemColor);
+                        DrawRect(stemX - stemThickness / 2f, beamBottom, nextStemX + stemThickness / 2f,
+                            beamBottom + beamThickness, stemColor);
                     }
                     else if (!hasPrevious || onsets[i - 1].Flags <= level)
                     {
                         // Short beam that only belongs to this note
                         float stub = (hasPrevious ? -1f : 1f) * 0.9f * _space;
-                        DrawRect(Mathf.Min(stemX, stemX + stub), y - beamThickness, Mathf.Max(stemX, stemX + stub), y, stemColor);
+                        DrawRect(Mathf.Min(stemX, stemX + stub), beamBottom, Mathf.Max(stemX, stemX + stub),
+                            beamBottom + beamThickness, stemColor);
                     }
                 }
             }
         }
 
-        /// <returns>The staff step of the lowest note.</returns>
-        private int DrawHeads(DrumSheetLayout.Group group, DrumSheetLayout.Onset onset, float x)
+        /// <returns>The staff step of the note that is furthest from the beam, where the stem starts.</returns>
+        private int DrawHeads(DrumSheetLayout.Voice voice, DrumSheetLayout.Onset onset, float x, bool isUpper)
         {
-            int lowest = int.MaxValue;
-            foreach (var note in onset.Note.AllNotes)
+            int stemStep = isUpper ? int.MaxValue : int.MinValue;
+            foreach (var note in onset.Notes)
             {
                 var (step, isCymbal) = GetStaffPosition(note.Pad);
-                lowest = Mathf.Min(lowest, step);
+                stemStep = isUpper ? Mathf.Min(stemStep, step) : Mathf.Max(stemStep, step);
 
                 // Neighboring notes don't fit on the same side of the stem
                 float headX = x;
@@ -508,7 +536,8 @@ namespace YARG.Gameplay.HUD.DrumSheet
                 }
                 else if (note.IsAccent)
                 {
-                    float y = GetStepY(-2.2f);
+                    // Beyond the beam, and beyond the open hi-hat circle
+                    float y = GetStepY(GetBeamStep(voice, isUpper) + (isUpper ? 2.7f : -1.2f));
                     DrawLine(new Vector2(x - 0.6f * _space, y + 0.35f * _space), new Vector2(x + 0.6f * _space, y),
                         0.14f * _space, InkColor);
                     DrawLine(new Vector2(x - 0.6f * _space, y - 0.35f * _space), new Vector2(x + 0.6f * _space, y),
@@ -518,7 +547,7 @@ namespace YARG.Gameplay.HUD.DrumSheet
                 if (note.IsOpenHiHat)
                 {
                     // Open hi-hat: a small circle above the beam
-                    float ringY = GetStepY(GetBeamStep(group) + 1.3f);
+                    float ringY = GetStepY(GetBeamStep(voice, isUpper) + 1.3f);
                     float ringRadius = 0.42f * _space;
                     DrawRing(new Vector2(headX, ringY), ringRadius, 0.12f * _space, headColor);
                 }
@@ -531,7 +560,7 @@ namespace YARG.Gameplay.HUD.DrumSheet
                 }
             }
 
-            return lowest;
+            return stemStep;
         }
 
         private void DrawParenthesis(Vector2 center, float side, Color parenthesisColor)
@@ -558,68 +587,28 @@ namespace YARG.Gameplay.HUD.DrumSheet
             return hasBelow && !hasTwoBelow;
         }
 
-        private int GetBeamStep(DrumSheetLayout.Group group)
+        private int GetBeamStep(DrumSheetLayout.Voice voice, bool isUpper)
         {
             int highest = 0;
-            foreach (var onset in group.Onsets)
+            int lowest = int.MaxValue;
+            foreach (var onset in voice.Onsets)
             {
-                foreach (var note in onset.Note.AllNotes)
+                foreach (var note in onset.Notes)
                 {
-                    highest = Mathf.Max(highest, GetStaffPosition(note.Pad).Step);
+                    int step = GetStaffPosition(note.Pad).Step;
+                    highest = Mathf.Max(highest, step);
+                    lowest = Mathf.Min(lowest, step);
                 }
             }
 
-            return Mathf.Max(LOWEST_BEAM_STEP, highest + STEM_STEPS);
+            return isUpper
+                ? Mathf.Max(LOWEST_BEAM_STEP, highest + STEM_STEPS)
+                : Mathf.Min(HIGHEST_DOWN_BEAM, lowest - DOWN_STEM_STEPS);
         }
 
-        /// <returns>
-        /// The position on the staff, where 0 is the bottom line, 1 is the space above it, and so on.
-        /// </returns>
         private (int Step, bool IsCymbal) GetStaffPosition(int pad)
         {
-            if (_notation == DrumSheetNotation.Elite)
-            {
-                // Standard drum notation: cymbals as x above the staff, toms in the spaces and lines around the snare
-                return (EliteDrumNote.EliteDrumPad) pad switch
-                {
-                    EliteDrumNote.EliteDrumPad.HatPedal   => (-1, true),
-                    EliteDrumNote.EliteDrumPad.Kick       => (1, false),
-                    EliteDrumNote.EliteDrumPad.Snare      => (5, false),
-                    EliteDrumNote.EliteDrumPad.HiHat      => (9, true),
-                    EliteDrumNote.EliteDrumPad.LeftCrash  => (10, true),
-                    EliteDrumNote.EliteDrumPad.Tom1       => (7, false),
-                    EliteDrumNote.EliteDrumPad.Tom2       => (6, false),
-                    EliteDrumNote.EliteDrumPad.Tom3       => (3, false),
-                    EliteDrumNote.EliteDrumPad.Ride       => (8, true),
-                    EliteDrumNote.EliteDrumPad.RightCrash => (11, true),
-                    _                                     => (1, false)
-                };
-            }
-
-            if (_notation == DrumSheetNotation.FiveLane)
-            {
-                return (FiveLaneDrumPad) pad switch
-                {
-                    FiveLaneDrumPad.Red    => (5, false),
-                    FiveLaneDrumPad.Yellow => (9, true),
-                    FiveLaneDrumPad.Blue   => (7, false),
-                    FiveLaneDrumPad.Orange => (10, true),
-                    FiveLaneDrumPad.Green  => (3, false),
-                    _                      => (1, false)
-                };
-            }
-
-            return (FourLaneDrumPad) pad switch
-            {
-                FourLaneDrumPad.RedDrum      => (5, false),
-                FourLaneDrumPad.YellowDrum   => (7, false),
-                FourLaneDrumPad.BlueDrum     => (6, false),
-                FourLaneDrumPad.GreenDrum    => (3, false),
-                FourLaneDrumPad.YellowCymbal => (9, true),
-                FourLaneDrumPad.BlueCymbal   => (8, true),
-                FourLaneDrumPad.GreenCymbal  => (10, true),
-                _                            => (1, false)
-            };
+            return DrumSheetStaff.GetPosition(_notation, pad);
         }
 
         #endregion

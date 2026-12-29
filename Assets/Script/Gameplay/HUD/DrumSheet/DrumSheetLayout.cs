@@ -12,23 +12,50 @@ namespace YARG.Gameplay.HUD.DrumSheet
         public class Onset
         {
             public uint Tick;
+
+            /// <summary>The first note of the whole chord, including the notes that are in the other voice.</summary>
             public DrumSheetNote Note;
+
+            /// <summary>The notes that share this onset's stem.</summary>
+            public readonly List<DrumSheetNote> Notes = new();
 
             /// <summary>Number of flags/beams: 0 = quarter or longer, 1 = eighth, 2 = sixteenth...</summary>
             public int Flags;
             public bool Dotted;
         }
 
-        /// <summary>One beat's worth of notes, which are beamed together.</summary>
-        public class Group
+        /// <summary>
+        /// The notes of one beat that share stems and beams. The cymbals and the drums each have their own,
+        /// so that a kick or snare between two hi-hats doesn't change how long the hi-hats look.
+        /// </summary>
+        public class Voice
         {
-            public uint Start;
-            public uint End;
             public bool IsTriplet;
 
             public readonly List<Onset> Onsets = new();
 
-            /// <summary>The rest at the start of the group. Only drawn if <see cref="HasRest"/> is set.</summary>
+            /// <summary>The rest at the start of the beat. Only drawn if <see cref="HasRest"/> is set.</summary>
+            public bool HasRest;
+            public int  RestFlags;
+            public bool RestDotted;
+        }
+
+        /// <summary>One beat's worth of notes.</summary>
+        public class Group
+        {
+            public uint Start;
+            public uint End;
+
+            /// <summary>The first note of every chord in this beat.</summary>
+            public readonly List<DrumSheetNote> Chords = new();
+
+            /// <summary>The cymbals, with their stems up.</summary>
+            public readonly Voice Upper = new();
+
+            /// <summary>The drums and the hi-hat pedal, with their stems down.</summary>
+            public readonly Voice Lower = new();
+
+            /// <summary>The rest at the start of the beat, if neither voice has a note there.</summary>
             public bool HasRest;
             public int  RestFlags;
             public bool RestDotted;
@@ -311,7 +338,7 @@ namespace YARG.Gameplay.HUD.DrumSheet
             return low;
         }
 
-        public void SetNotes(List<DrumSheetNote> notes)
+        public void SetNotes(List<DrumSheetNote> notes, DrumSheetNotation notation)
         {
             int noteIndex = 0;
             foreach (var measure in Measures)
@@ -334,16 +361,17 @@ namespace YARG.Gameplay.HUD.DrumSheet
                         var note = notes[noteIndex++];
                         if (note.Tick >= group.Start)
                         {
-                            group.Onsets.Add(new Onset { Tick = note.Tick, Note = note });
+                            group.Chords.Add(note);
+                            AddToVoices(group, note, notation);
                         }
                     }
 
                     FinishGroup(group);
                     measure.Groups.Add(group);
-                    if (group.Onsets.Count > 0)
+                    if (group.Chords.Count > 0)
                     {
                         measure.IsEmpty = false;
-                        measure.LastNoteTick = group.Onsets[^1].Tick;
+                        measure.LastNoteTick = group.Chords[^1].Tick;
                     }
                 }
             }
@@ -356,38 +384,94 @@ namespace YARG.Gameplay.HUD.DrumSheet
             return isCompound ? _resolution * 3 / 2 : _resolution;
         }
 
+        private static void AddToVoices(Group group, DrumSheetNote chord, DrumSheetNotation notation)
+        {
+            Onset upper = null;
+            Onset lower = null;
+            foreach (var note in chord.AllNotes)
+            {
+                if (DrumSheetStaff.IsUpperVoice(notation, note.Pad))
+                {
+                    upper ??= new Onset { Tick = chord.Tick, Note = chord };
+                    upper.Notes.Add(note);
+                }
+                else
+                {
+                    lower ??= new Onset { Tick = chord.Tick, Note = chord };
+                    lower.Notes.Add(note);
+                }
+            }
+
+            if (upper != null)
+            {
+                group.Upper.Onsets.Add(upper);
+            }
+
+            if (lower != null)
+            {
+                group.Lower.Onsets.Add(lower);
+            }
+        }
+
         private void FinishGroup(Group group)
         {
-            foreach (var onset in group.Onsets)
+            FinishVoice(group, group.Upper);
+            FinishVoice(group, group.Lower);
+
+            uint firstTick = group.Chords.Count > 0 ? group.Chords[0].Tick : group.End;
+            bool isTriplet = group.Upper.IsTriplet || group.Lower.IsTriplet;
+            group.HasRest = TryGetRest(group.Start, firstTick, isTriplet, out group.RestFlags, out group.RestDotted);
+            if (group.HasRest)
+            {
+                // One rest is enough when both voices are silent
+                group.Upper.HasRest = false;
+                group.Lower.HasRest = false;
+            }
+        }
+
+        private void FinishVoice(Group group, Voice voice)
+        {
+            // A voice without any notes in this beat is left out completely
+            if (voice.Onsets.Count == 0)
+            {
+                return;
+            }
+
+            foreach (var onset in voice.Onsets)
             {
                 double position = (onset.Tick - group.Start) / (double) _resolution;
                 if (!IsOnGrid(position, 16) && IsOnGrid(position, 24))
                 {
-                    group.IsTriplet = true;
+                    voice.IsTriplet = true;
                     break;
                 }
             }
 
-            uint firstTick = group.Onsets.Count > 0 ? group.Onsets[0].Tick : group.End;
-            if (firstTick > group.Start)
-            {
-                double length = (firstTick - group.Start) / (double) _resolution;
+            voice.HasRest = TryGetRest(group.Start, voice.Onsets[0].Tick, voice.IsTriplet, out voice.RestFlags,
+                out voice.RestDotted);
 
-                // Ignore notes that are just slightly late
-                if (length > 0.06)
-                {
-                    group.HasRest = true;
-                    (group.RestFlags, group.RestDotted) = GetValue(length, group.IsTriplet);
-                }
-            }
-
-            for (int i = 0; i < group.Onsets.Count; i++)
+            for (int i = 0; i < voice.Onsets.Count; i++)
             {
-                var onset = group.Onsets[i];
-                uint end = i + 1 < group.Onsets.Count ? group.Onsets[i + 1].Tick : group.End;
+                var onset = voice.Onsets[i];
+                uint end = i + 1 < voice.Onsets.Count ? voice.Onsets[i + 1].Tick : group.End;
                 double length = (end - onset.Tick) / (double) _resolution;
-                (onset.Flags, onset.Dotted) = GetValue(length, group.IsTriplet);
+                (onset.Flags, onset.Dotted) = GetValue(length, voice.IsTriplet);
             }
+        }
+
+        private bool TryGetRest(uint start, uint firstTick, bool isTriplet, out int flags, out bool dotted)
+        {
+            double length = (firstTick - start) / (double) _resolution;
+            (flags, dotted) = (0, false);
+
+            // Ignore notes that are just slightly late
+            if (length <= 0.06)
+            {
+                return false;
+            }
+
+            (flags, dotted) = GetValue(length, isTriplet);
+            return true;
         }
 
         private static bool IsOnGrid(double position, int divisions)
