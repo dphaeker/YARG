@@ -417,6 +417,8 @@
                 "Full": "Full ({0} of {0})",
                 "ChooseProfile": "Choose Profile",
                 "ChangeProfile": "Change Profile",
+                "View": "View",
+                "ViewSheetMusic": "Sheet Music",
                 "BotsAvailable": "{0} available",
                 "ConfirmTakeProfile": "Take {0}?",
                 "Highway": "Highway",
@@ -3014,7 +3016,7 @@
             },
             "DrumSheetMusicView": {
                 "Name": "Drum Sheet Music View",
-                "Description": "When enabled, drums are shown as a page of sheet music with a moving cursor instead of a highway. Only applies when playing alone."
+                "Description": "When enabled, drums are shown as a page of sheet music with a moving cursor instead of a highway. Other players keep their highway, next to the sheet. You can also change this from your card when picking a song's difficulty."
             },
             "DrumSheetMeasuresPerLine": {
                 "Name": "Drum Sheet Measures Per Line",

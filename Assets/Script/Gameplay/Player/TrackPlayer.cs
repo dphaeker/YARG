@@ -735,6 +735,8 @@ namespace YARG.Gameplay.Player
 
         }
 
+        public void HideHighwayElements() => TrackView.HideHighwayElements();
+
         protected override void UpdateVisuals(double visualTime)
         {
             // Allow the HUD to track the highway with animations

@@ -25,6 +25,9 @@ namespace YARG.Gameplay.HUD
 
         private readonly List<TrackView> _trackViews = new();
 
+        // How much of the screen the drum sheet gets when there are highways next to it
+        private const float SHARED_SHEET_RIGHT = 0.6f;
+
         public TrackView CreateTrackView()
         {
             // Create a track view
@@ -58,25 +61,52 @@ namespace YARG.Gameplay.HUD
 
         protected override void OnSongStarted()
         {
-            // The sheet takes up most of the screen, so it's only available when playing alone
-            if (!SettingsManager.Settings.DrumSheetMusicView.Value || GameManager.Players.Count != 1 ||
-                GameManager.Players[0] is not DrumsPlayer drumsPlayer)
+            if (!SettingsManager.Settings.DrumSheetMusicView.Value)
             {
                 return;
             }
+
+            // There's room for one sheet. Someone at a real kit needs it more than a bot does.
+            DrumsPlayer drumsPlayer = null;
+            bool hasOtherHighways = false;
+            bool hasVocals = false;
+            foreach (var player in GameManager.Players)
+            {
+                if (player is DrumsPlayer drums &&
+                    (drumsPlayer == null || drumsPlayer.Player.Profile.IsBot && !drums.Player.Profile.IsBot))
+                {
+                    drumsPlayer = drums;
+                }
+
+                hasVocals |= player is not TrackPlayer;
+            }
+
+            if (drumsPlayer == null)
+            {
+                return;
+            }
+
+            foreach (var player in GameManager.Players)
+            {
+                hasOtherHighways |= player is TrackPlayer && player != drumsPlayer;
+            }
+
+            float right = hasOtherHighways ? SHARED_SHEET_RIGHT : DrumSheetView.DEFAULT_RIGHT;
+            // The singer's multiplier hangs below the vocal track
+            float top = hasVocals
+                ? Mathf.Min(DrumSheetView.DEFAULT_TOP, GameManager.VocalTrack.GetVocalLayoutRect().yMin - 0.09f)
+                : DrumSheetView.DEFAULT_TOP;
 
             var sheetView = DrumSheetView.Create(transform, GameManager.Chart, drumsPlayer.NoteTrack.Instrument,
                 SettingsManager.Settings.DrumSheetMeasuresPerLine.Value,
                 SettingsManager.Settings.DrumSheetPerfectTiming.Value / 1000.0,
                 SettingsManager.Settings.DrumSheetCloseTiming.Value / 1000.0);
+            sheetView.SetArea(right, top);
             sheetView.FollowPlayer(GameManager, drumsPlayer);
 
-            // The highway and the elements attached to it would be in the way
-            _highwayCameraRendering.SetOutputVisible(false);
-            foreach (var trackView in _trackViews)
-            {
-                trackView.HideHighwayElements();
-            }
+            // The drummer's highway and the elements attached to it would be in the way
+            _highwayCameraRendering.HideHighway(drumsPlayer, hasOtherHighways ? SHARED_SHEET_RIGHT : 0f);
+            drumsPlayer.HideHighwayElements();
         }
 
         protected override void GameplayDestroy()

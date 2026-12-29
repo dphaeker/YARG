@@ -360,6 +360,19 @@ namespace YARG.Menu.Overshell
                     enabled: !card.IsReady && card.Options.Difficulties.Count > 0);
             }
 
+            if (_game.IsDrumMode(profile.GameMode))
+            {
+                // Picking it switches between the two right away
+                string view = _game.IsDrumSheetView ? "ViewSheetMusic" : "Highway";
+                rows.Add(ShownRow.Button(
+                    key: RowId.DrumView,
+                    body: _game.Text($"Menu.DifficultySelect.Band.{view}"),
+                    pick: RowPick.DRUM_VIEW,
+                    enabled: !card.IsReady,
+                    header: _game.Text("Menu.DifficultySelect.Band.View"),
+                    baseHeight: CardView.TWO_LINE_ROW_HEIGHT));
+            }
+
             string adjustments = _game.AdjustmentsSummary(
                 profile: profile,
                 possible: card.Options.Modifiers,

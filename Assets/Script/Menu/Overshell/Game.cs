@@ -509,6 +509,18 @@ namespace YARG.Menu.Overshell
         public bool HasCardAccessibilityOptions(YargProfile profile, IReadOnlyList<Modifier> possible) =>
             PlayerSelectionRules.HasCardAccessibilityOptions(profile, possibleModifiers: possible);
 
+        public bool IsDrumMode(GameMode mode) =>
+            mode is GameMode.FourLaneDrums or GameMode.FiveLaneDrums or GameMode.EliteDrums;
+
+        public bool IsDrumSheetView => SettingsManager.Settings.DrumSheetMusicView.Value;
+
+        public void ToggleDrumSheetView()
+        {
+            var setting = SettingsManager.Settings.DrumSheetMusicView;
+            setting.Value = !setting.Value;
+            SettingsManager.SaveSettings();
+        }
+
         public bool SupportsLeftyFlip(GameMode mode) => PlayerSelectionRules.SupportsLeftyFlip(mode);
 
         public bool SupportsRangeShifts(GameMode mode) => PlayerSelectionRules.SupportsRangeShifts(mode);

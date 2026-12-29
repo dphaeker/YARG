@@ -19,6 +19,11 @@ namespace YARG.Gameplay.HUD.DrumSheet
     {
         private const int ROW_COUNT = 3;
 
+        // The part of the screen it takes up when there's nothing next to it
+        public const float DEFAULT_RIGHT = 0.94f;
+        public const float DEFAULT_TOP   = 0.78f;
+        private const float LEFT         = 0.06f;
+
         // How far into a row to wait before replacing the previous one with upcoming music
         private const float PAGE_TURN_PROGRESS = 0.25f;
 
@@ -77,13 +82,26 @@ namespace YARG.Gameplay.HUD.DrumSheet
             viewObject.transform.SetAsFirstSibling();
 
             var rect = (RectTransform) viewObject.transform;
-            rect.anchorMin = new Vector2(0.06f, 0.04f);
-            rect.anchorMax = new Vector2(0.94f, 0.78f);
+            rect.anchorMin = new Vector2(LEFT, 0.04f);
+            rect.anchorMax = new Vector2(DEFAULT_RIGHT, DEFAULT_TOP);
             rect.offsetMin = rect.offsetMax = Vector2.zero;
 
             var view = viewObject.AddComponent<DrumSheetView>();
             view.Initialize(chart, instrument, measuresPerRow, perfectWindow, closeWindow);
             return view;
+        }
+
+        /// <summary>
+        /// Makes room for other things on the screen. The measures stay about as wide as they are on the
+        /// whole screen, so a line gets fewer of them.
+        /// </summary>
+        public void SetArea(float right, float top)
+        {
+            var rect = (RectTransform) transform;
+            rect.anchorMax = new Vector2(right, top);
+            _measuresPerRow = Math.Max(1,
+                Mathf.CeilToInt(_measuresPerRow * (right - LEFT) / (DEFAULT_RIGHT - LEFT)));
+            _lastSize = Vector2.zero;
         }
 
         private void Initialize(SongChart chart, Instrument instrument, int measuresPerRow, double perfectWindow,
@@ -222,7 +240,7 @@ namespace YARG.Gameplay.HUD.DrumSheet
                 // Make room for the practice controls in the top left
                 var rect = (RectTransform) transform;
                 rect.anchorMin = new Vector2(0.17f, rect.anchorMin.y);
-                rect.anchorMax = new Vector2(rect.anchorMax.x, 0.765f);
+                rect.anchorMax = new Vector2(rect.anchorMax.x, Mathf.Min(rect.anchorMax.y, 0.765f));
             }
         }
 

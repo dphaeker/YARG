@@ -53,6 +53,11 @@ namespace YARG.Gameplay.Visuals
         private float                      _scaleMultiplier = 1f;
         private VocalTrack _vocalTrack;
 
+        // Highways that aren't drawn, because something else (the drum sheet) is shown for their player.
+        // The others share the rest of the screen, which starts at _regionStart.
+        private readonly HashSet<Camera> _hiddenCameras = new();
+        private float _regionStart;
+
         private readonly float[] _curveFactors = new float[MAX_MATRICES];
         private readonly float[] _zeroFadePositions = new float[MAX_MATRICES];
         private readonly float[] _fadeSize = new float[MAX_MATRICES];
@@ -60,6 +65,7 @@ namespace YARG.Gameplay.Visuals
         private readonly Matrix4x4[] _camViewMatrices = new Matrix4x4[MAX_MATRICES];
         private readonly Matrix4x4[] _camInvViewMatrices = new Matrix4x4[MAX_MATRICES];
         private readonly Matrix4x4[] _camProjMatrices = new Matrix4x4[MAX_MATRICES];
+        private readonly Matrix4x4[] _drawnProjMatrices = new Matrix4x4[MAX_MATRICES];
         private readonly float[] _laneScales = new float[MAX_MATRICES];
 
         public static readonly int YargHighwaysNumberID = Shader.PropertyToID("_YargHighwaysN");
@@ -170,7 +176,7 @@ namespace YARG.Gameplay.Visuals
 
         public int HighwayCount()
         {
-            return _cameras.Count - (_vocalTrack != null ? 1 : 0);
+            return _cameras.Count - (_vocalTrack != null ? 1 : 0) - _hiddenCameras.Count;
         }
 
         public void RecalculateScaleFactors()
@@ -201,11 +207,12 @@ namespace YARG.Gameplay.Visuals
                 float trackWidth = trackBounds.width;
                 float trackHeight = trackBounds.height;
 
+                float regionWidth = Screen.width * (1f - _regionStart);
                 float targetScreenWidth = HighwayCount() == 1
                     // Special case for single non-vocals highway
-                    ? Math.Min(Screen.width, trackWidth)
+                    ? Math.Min(regionWidth, trackWidth)
                     // For multiple lanes, cap to a percentage of screen width and the scale factor to ensure padding
-                    : Math.Min(Screen.width * MAX_LANE_SCREEN_WIDTH_PERCENT, (float)Screen.width / HighwayCount() * MULTI_LANE_SCALE_FACTOR);
+                    : Math.Min(Screen.width * MAX_LANE_SCREEN_WIDTH_PERCENT, regionWidth / HighwayCount() * MULTI_LANE_SCALE_FACTOR);
 
                 //Factor in scale multiplier (from hud scaling)
                 targetScreenWidth = Math.Min(Screen.width, targetScreenWidth * _scaleMultiplier);
@@ -214,7 +221,7 @@ namespace YARG.Gameplay.Visuals
 
                 // Also calculate scale factor needed to fit within 50% of screen height
                 // This single player special case is different because here we care if vocals are present
-                float targetScreenHeight = _gameManager?.TotalPlayers < 2
+                float targetScreenHeight = _gameManager?.TotalPlayers - _hiddenCameras.Count < 2
                     ? Screen.height * MAX_LANE_HEIGHT_SP
                     // Track height can be taller if there is only one player
                     : Screen.height * MAX_LANE_SCREEN_HEIGHT_PERCENT;
@@ -296,9 +303,15 @@ namespace YARG.Gameplay.Visuals
             AddPlayerParams(vocalTrack.transform.position, camera, 0f, float.MaxValue, 0.0f, 0f);
         }
 
-        public void SetOutputVisible(bool visible)
+        /// <summary>
+        /// Stops drawing a player's highway, and fits the other ones to the right of <paramref name="regionStart"/>
+        /// (0 is the left edge of the screen, 1 the right edge).
+        /// </summary>
+        public void HideHighway(TrackPlayer trackPlayer, float regionStart)
         {
-            _highwaysOutput.enabled = visible;
+            _hiddenCameras.Add(trackPlayer.TrackCamera);
+            _regionStart = regionStart;
+            _needsCameraReset = true;
         }
 
         public void SetHorizontalOffsetPx(float horizontalOffsetPx)
@@ -370,7 +383,7 @@ namespace YARG.Gameplay.Visuals
                 // vocals shift sideways and players after the vocal slot get an
                 // off-by-one world offset vs their NDC tile.
                 bool isVocal = _vocalTrack != null && camera == _vocalTrack.GetTrackCamera();
-                if (!isVocal)
+                if (!isVocal && !_hiddenCameras.Contains(camera))
                 {
                     float multiplayerXOffset = GetMultiplayerXOffset(highwayIndex, HighwayCount(),
                         -1f * SettingsManager.Settings.HighwayTiltMultiplier.Value);
@@ -439,13 +452,32 @@ namespace YARG.Gameplay.Visuals
                             -halfWidth, halfWidth, -halfHeight, halfHeight,
                             camera.nearClipPlane, camera.farClipPlane);
                     }
+
+                    if (_hiddenCameras.Contains(camera))
+                    {
+                        // Everything attached to it (like the player's menu) goes in the middle of the area
+                        // it left free, but the highway itself is drawn far outside of the screen
+                        var hiddenMatrix = GetModifiedProjectionMatrix(projMatrix, 0, 1, _laneScales[i],
+                            HighwayCount() > 0 ? _regionStart - 1f : 0f);
+                        _camProjMatrices[i] = GL.GetGPUProjectionMatrix(hiddenMatrix, SystemInfo.graphicsUVStartsAtTop);
+                        _drawnProjMatrices[i] = GL.GetGPUProjectionMatrix(
+                            GetModifiedProjectionMatrix(projMatrix, 0, 1, _laneScales[i], 1000f),
+                            SystemInfo.graphicsUVStartsAtTop);
+                        continue;
+                    }
+
+                    // From the position on the whole screen to the one in the area that's left
+                    float laneCenter = (highwayIndex + 0.5f) / HighwayCount();
+                    horizontalOffsetNdc += 2f * _regionStart * (1f - laneCenter);
                     projMatrix = GetModifiedProjectionMatrix(projMatrix,
                         highwayIndex, HighwayCount(), _laneScales[i], horizontalOffsetNdc);
                     highwayIndex++;
                 }
                 _camProjMatrices[i] = GL.GetGPUProjectionMatrix(projMatrix, SystemInfo.graphicsUVStartsAtTop);
-                Shader.SetGlobalMatrixArray(YargHighwayCamProjMatricesID, _camProjMatrices);
+                _drawnProjMatrices[i] = _camProjMatrices[i];
             }
+
+            Shader.SetGlobalMatrixArray(YargHighwayCamProjMatricesID, _drawnProjMatrices);
         }
 
         private static Matrix4x4 GetOrthographicProjectionMatrix(Camera camera, Rect layoutRect)

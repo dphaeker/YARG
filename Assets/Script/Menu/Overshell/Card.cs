@@ -343,6 +343,10 @@ namespace YARG.Menu.Overshell
                 case RowPickKind.Mic:
                     PickMic(pick.Mic);
                     break;
+                case RowPickKind.DrumView:
+                    Band.Game.ToggleDrumSheetView();
+                    Refresh();
+                    break;
             }
         }
 
