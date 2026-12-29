@@ -616,6 +616,8 @@ namespace YARG.Gameplay
                         }
                     }
 
+                    RemoveOriginalSound(player);
+
                     if (!hasStem && _stemStates.TryGetValue(_backgroundStem, out var bgState))
                     {
                         // Ensures the stem will still play at a minimum of 50%, even if all players mute

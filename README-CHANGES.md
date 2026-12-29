@@ -39,6 +39,7 @@ The Real Guitar instrument for lead, rhythm and bass, the highway with strings a
 - Each player picks this on their own card while getting a song ready, or in the settings.
 
 ### Microphone and sound
+- Each player can keep or remove the original recording of their own instrument, on their card or in the settings.
 - The vocal mic no longer falls behind when a guitar input is opened.
 - Lower sound delay on a Mac.
 

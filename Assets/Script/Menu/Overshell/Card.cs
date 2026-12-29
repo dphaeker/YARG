@@ -347,6 +347,10 @@ namespace YARG.Menu.Overshell
                     Band.Game.PickNextView(Player.Profile);
                     Refresh();
                     break;
+                case RowPickKind.OriginalSound:
+                    Band.Game.ToggleOriginalSound(Player.Profile);
+                    Refresh();
+                    break;
             }
         }
 

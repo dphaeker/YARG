@@ -536,6 +536,14 @@ namespace YARG.Menu.Overshell
             return GetPartViewSetting(profile)?.Value;
         }
 
+        /// <summary>Switches between hearing and leaving out the recording of the player's instrument.</summary>
+        public void ToggleOriginalSound(YargProfile profile)
+        {
+            var (setting, _) = OriginalSound.Get(profile.CurrentInstrument);
+            setting.Value = !setting.Value;
+            SettingsManager.SaveSettings();
+        }
+
         public void PickNextView(YargProfile profile)
         {
             if (GetSheetMusicSetting(profile) is { } sheetMusic)

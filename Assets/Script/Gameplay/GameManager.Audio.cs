@@ -4,7 +4,11 @@ using DG.Tweening;
 using DG.Tweening.Core;
 using DG.Tweening.Plugins.Options;
 using UnityEngine;
+using YARG.Core;
 using YARG.Core.Audio;
+using YARG.Localization;
+using YARG.Menu.Persistent;
+using YARG.Player;
 using YARG.Settings;
 
 namespace YARG.Gameplay
@@ -90,6 +94,7 @@ namespace YARG.Gameplay
         }
 
         private readonly Dictionary<SongStem, StemState>        _stemStates = new();
+        private readonly HashSet<SongStem>                      _removedStems = new();
         private          SongStem                               _backgroundStem;
         private          TweenerCore<double, double, NoOptions> _volumeTween;
 
@@ -111,6 +116,58 @@ namespace YARG.Gameplay
             }
 
             _backgroundStem = _stemStates.Count > 1 ? SongStem.Song : _stemStates.First().Key;
+        }
+
+        /// <summary>
+        /// Leaves out the recording of the player's instrument, if they chose that.
+        /// </summary>
+        private void RemoveOriginalSound(YargPlayer player)
+        {
+            // In a replay and for bots, nobody plays the part out loud
+            if (player.Profile.IsBot || IsReplay)
+            {
+                return;
+            }
+
+            var instrument = player.Profile.CurrentInstrument;
+            var (setting, name) = OriginalSound.Get(instrument);
+            if (setting.Value)
+            {
+                return;
+            }
+
+            var stems = instrument.ToSongStems().ToList();
+            bool isRhythm = instrument == Instrument.ProGuitar_17Fret;
+            if ((isRhythm || (stems[0] == SongStem.Bass && !_stemStates.ContainsKey(SongStem.Bass))) &&
+                _stemStates.ContainsKey(SongStem.Rhythm))
+            {
+                stems = new List<SongStem> { SongStem.Rhythm };
+            }
+
+            bool removed = false;
+            foreach (var stem in stems)
+            {
+                if (stem != _backgroundStem && _stemStates.ContainsKey(stem))
+                {
+                    // Not the volume setting, because that changes on every miss and in the pause menu
+                    GlobalAudioHandler.SetVolumeMultiplier(stem, 0);
+                    _removedStems.Add(stem);
+                    removed = true;
+                }
+            }
+
+            if (!removed)
+            {
+                ToastManager.ToastInformation(Localize.Key("Gameplay.OriginalSound", name));
+            }
+        }
+
+        private void RestoreOriginalSound(SongStem stem)
+        {
+            if (_removedStems.Remove(stem))
+            {
+                GlobalAudioHandler.SetVolumeMultiplier(stem, 1);
+            }
         }
 
         public void ChangeStarPowerStatus(bool active)

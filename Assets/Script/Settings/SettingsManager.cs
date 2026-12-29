@@ -148,6 +148,11 @@ namespace YARG.Settings
                 new ButtonRowMetadata(nameof(Settings.ResetRealGuitarStringColors)),
 
                 new HeaderMetadata("Gameplay"),
+                nameof(Settings.OriginalVocals),
+                nameof(Settings.OriginalGuitar),
+                nameof(Settings.OriginalBass),
+                nameof(Settings.OriginalKeys),
+                nameof(Settings.OriginalDrums),
                 nameof(Settings.MuteOnMiss),
                 nameof(Settings.MuteOnlyWhenAllPlayersMiss),
                 nameof(Settings.UseStarpowerFx),

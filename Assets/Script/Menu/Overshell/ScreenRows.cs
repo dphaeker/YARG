@@ -379,6 +379,19 @@ namespace YARG.Menu.Overshell
                     baseHeight: CardView.TWO_LINE_ROW_HEIGHT));
             }
 
+            // Bots don't make any sound themselves, so the recording is always heard for them
+            if (!profile.IsBot && _band.Rules.HasPickableInstrument(card))
+            {
+                var (original, name) = OriginalSound.Get(profile.CurrentInstrument);
+                rows.Add(ShownRow.Button(
+                    key: RowId.OriginalSound,
+                    body: _game.Text($"Menu.DifficultySelect.Band.{(original.Value ? "OriginalKeep" : "OriginalRemove")}"),
+                    pick: RowPick.ORIGINAL_SOUND,
+                    enabled: !card.IsReady,
+                    header: _game.Text($"Menu.DifficultySelect.Band.{name}"),
+                    baseHeight: CardView.TWO_LINE_ROW_HEIGHT));
+            }
+
             string adjustments = _game.AdjustmentsSummary(
                 profile: profile,
                 possible: card.Options.Modifiers,

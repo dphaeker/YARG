@@ -420,6 +420,13 @@
                 "View": "View",
                 "ViewSheetMusic": "Sheet Music",
                 "ViewTab": "Tab",
+                "OriginalVocals": "Original Vocals",
+                "OriginalGuitar": "Original Guitar",
+                "OriginalBass": "Original Bass",
+                "OriginalKeys": "Original Keys",
+                "OriginalDrums": "Original Drums",
+                "OriginalKeep": "Keep",
+                "OriginalRemove": "Remove",
                 "BotsAvailable": "{0} available",
                 "ConfirmTakeProfile": "Take {0}?",
                 "Highway": "Highway",
@@ -1622,6 +1629,13 @@
         }
     },
     "Gameplay": {
+        "OriginalSound": {
+            "OriginalVocals": "This song doesn't have the vocals as a separate track, so you'll still hear the original.",
+            "OriginalGuitar": "This song doesn't have the guitar as a separate track, so you'll still hear the original.",
+            "OriginalBass": "This song doesn't have the bass as a separate track, so you'll still hear the original.",
+            "OriginalKeys": "This song doesn't have the keys as a separate track, so you'll still hear the original.",
+            "OriginalDrums": "This song doesn't have the drums as a separate track, so you'll still hear the original."
+        },
         "Notifications": {
             "BassGroove": "BASS GROOVE",
             "CountdownGetReady": "Get Ready!",
@@ -2452,6 +2466,26 @@
             "MusicPlayerVolume": {
                 "Name": "Music Player Volume",
                 "Description": "Adjusts the volume of the music that plays in the main menu. Set to \"0\" to disable."
+            },
+            "OriginalVocals": {
+                "Name": "Hear Original Vocals",
+                "Description": "When disabled, the vocals of the recording are left out while someone plays vocals, so you only hear the player. Needs a song that has the vocals as a separate track. You can also change this from your card when picking a song's difficulty."
+            },
+            "OriginalGuitar": {
+                "Name": "Hear Original Guitar",
+                "Description": "When disabled, the guitar of the recording is left out while someone plays guitar, so you only hear the player. Needs a song that has the guitar as a separate track. You can also change this from your card when picking a song's difficulty."
+            },
+            "OriginalBass": {
+                "Name": "Hear Original Bass",
+                "Description": "When disabled, the bass of the recording is left out while someone plays bass, so you only hear the player. Needs a song that has the bass as a separate track. You can also change this from your card when picking a song's difficulty."
+            },
+            "OriginalKeys": {
+                "Name": "Hear Original Keys",
+                "Description": "When disabled, the keys of the recording are left out while someone plays keys, so you only hear the player. Needs a song that has the keys as a separate track. You can also change this from your card when picking a song's difficulty."
+            },
+            "OriginalDrums": {
+                "Name": "Hear Original Drums",
+                "Description": "When disabled, the drums of the recording are left out while someone plays drums, so you only hear the player. Needs a song that has the drums as a separate track. You can also change this from your card when picking a song's difficulty."
             },
             "MuteOnMiss": {
                 "Name": "Mute On Miss",

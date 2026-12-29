@@ -719,6 +719,13 @@ namespace YARG.Settings
 
             public SliderSetting MicrophoneSensitivity { get; } = new(2f, -50f, 50f);
 
+            // Whether the recording of an instrument can be heard while someone plays it
+            public ToggleSetting OriginalVocals { get; } = new(true);
+            public ToggleSetting OriginalGuitar { get; } = new(true);
+            public ToggleSetting OriginalBass { get; } = new(true);
+            public ToggleSetting OriginalKeys { get; } = new(true);
+            public ToggleSetting OriginalDrums { get; } = new(true);
+
             public DropdownSetting<AudioFxMode> MuteOnMiss { get; } = new(AudioFxMode.MultitrackOnly)
             {
                 AudioFxMode.Off,

@@ -49,6 +49,7 @@ namespace YARG.Menu.Overshell
         Stepper,
         Microphone,
         View,
+        OriginalSound,
     }
 
     /// <summary>
@@ -117,6 +118,7 @@ namespace YARG.Menu.Overshell
         Stepper,
         Mic,
         View,
+        OriginalSound,
     }
 
     internal enum StepperKind
@@ -159,6 +161,7 @@ namespace YARG.Menu.Overshell
         public static readonly RowPick DROP_OUT = new(RowPickKind.DropOut);
         public static readonly RowPick DONE = new(RowPickKind.Done);
         public static readonly RowPick VIEW = new(RowPickKind.View);
+        public static readonly RowPick ORIGINAL_SOUND = new(RowPickKind.OriginalSound);
         public static readonly RowPick READY = new(RowPickKind.Ready);
 
         private RowPick(RowPickKind kind)

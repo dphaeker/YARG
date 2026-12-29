@@ -276,6 +276,7 @@ namespace YARG.Gameplay
             foreach (var (stem, state) in _stemStates)
             {
                 GlobalAudioHandler.SetVolumeSetting(stem, state.Volume);
+                RestoreOriginalSound(stem);
                 GlobalAudioHandler.SetReverbSetting(stem, false);
                 GlobalAudioHandler.SetWhammyPitchSetting(stem, 0f);
             }
