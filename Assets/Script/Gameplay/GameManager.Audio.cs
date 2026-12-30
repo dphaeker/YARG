@@ -179,6 +179,13 @@ namespace YARG.Gameplay
 
         public void ChangeStemMuteState(SongStem stem, bool muted, float duration = 0.0f)
         {
+            // The recorded drums keep playing when the drummer stops. Leaving them out is the
+            // choice of the player, see RemoveOriginalSound.
+            if (stem is SongStem.Drums1 or SongStem.Drums2 or SongStem.Drums3 or SongStem.Drums4)
+            {
+                return;
+            }
+
             var setting = SettingsManager.Settings.MuteOnMiss.Value;
             if (setting == AudioFxMode.Off
             || !_stemStates.TryGetValue(stem, out var state)

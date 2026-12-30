@@ -2489,7 +2489,7 @@
             },
             "MuteOnMiss": {
                 "Name": "Mute On Miss",
-                "Description": "Mutes a specific stem when you miss on that instrument. Only does something if the song is multi-track.",
+                "Description": "Mutes a specific stem when you miss on that instrument. Only does something if the song is multi-track. The drums always keep playing.",
                 "Dropdown": {
                     "Off": "Off",
                     "MultitrackOnly": "Multitrack Only",

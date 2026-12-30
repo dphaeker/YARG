@@ -40,6 +40,7 @@ The Real Guitar instrument for lead, rhythm and bass, the highway with strings a
 
 ### Microphone and sound
 - Each player can keep or remove the original recording of their own instrument, on their card or in the settings.
+- The recorded drums keep playing when the drummer misses or stops.
 - The vocal mic no longer falls behind when a guitar input is opened.
 - Lower sound delay on a Mac.
 
