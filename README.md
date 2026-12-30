@@ -1,5 +1,23 @@
 > [!NOTE]
-> **This is an unofficial, personal version of YARG** for playing on real drums, guitar, bass and vocals. See **[README-CHANGES.md](README-CHANGES.md)** for what's different and who made it. It includes [YARG Real Guitar](https://github.com/extralifemike/YARG) by extralifemike, explained in **[REAL-GUITAR.md](REAL-GUITAR.md)**. The original YARG README follows.
+> ### You're looking at an unofficial version of YARG for real instruments
+>
+> This is the `drum-latest` branch of [dphaeker's](https://github.com/dphaeker) personal version of YARG. Despite its name, it isn't only about drums anymore: you can play an electronic drum kit, an electric guitar, a bass and a microphone together on one screen.
+>
+> **What you can do here that you can't in the original:**
+> - Play a real guitar or bass through an audio interface, thanks to [YARG Real Guitar](https://github.com/extralifemike/YARG) by extralifemike
+> - Read your part as sheet music (drums, guitar, bass and vocals) or tab (guitar and bass) instead of a highway
+> - Keep or remove the original recording of the instrument you're playing
+>
+> **Where it stands:** a personal project that still changes often. It's built and tested on a Mac only, and other systems are untested. There's no ready-made download, so you have to build it yourself, and no songs are included.
+>
+> **To get the code**, install [Git LFS](https://git-lfs.com) first, then follow the [setup instructions](#setup-instructions) below, but with this version and branch:
+> ```
+> git clone -b drum-latest --recursive https://github.com/dphaeker/YARG.git
+> ```
+>
+> **Read more:** [everything that's different, and who made it](README-CHANGES.md) · [the Real Guitar guide](REAL-GUITAR.md)
+>
+> Please don't report problems with this version to YARC or extralifemike. If you just want to play YARG, get the [official version](https://github.com/YARC-Official/YARG). Its README follows.
 
 <p align="center">
   <picture>
