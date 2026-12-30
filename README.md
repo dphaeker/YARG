@@ -1,3 +1,12 @@
+> [!NOTE]
+> ### This is dphaeker's personal copy of YARG
+>
+> **This `master` branch is the original YARG by [YARC](https://github.com/YARC-Official/YARG)**, with nothing changed except this note.
+>
+> **The changes are on the [`drum-latest`](https://github.com/dphaeker/YARG/tree/drum-latest) branch.** That's an unofficial version for playing on real instruments: an electronic drum kit, an electric guitar, a bass and a microphone, with sheet music and tab views. It includes [YARG Real Guitar](https://github.com/extralifemike/YARG) by extralifemike. See [what's different there](https://github.com/dphaeker/YARG/blob/drum-latest/README-CHANGES.md).
+>
+> If you just want to play YARG, get the [official version](https://github.com/YARC-Official/YARG). Its README follows.
+
 <p align="center">
   <picture>
     <img alt="YARG Gameplay" src="./Images/Banner.png" width="100%">
