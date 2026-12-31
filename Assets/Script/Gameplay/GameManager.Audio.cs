@@ -101,6 +101,7 @@ namespace YARG.Gameplay
         private void LoadAudio()
         {
             _stemStates.Clear();
+            GlobalVariables.State.SongSpeedChanged = false;
             _mixer = Song.LoadAudio(GlobalVariables.State.SongSpeed, DEFAULT_VOLUME, _censorshipEnabled);
             if (_mixer == null)
             {

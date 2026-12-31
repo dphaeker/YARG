@@ -74,6 +74,7 @@ namespace YARG.Gameplay.HUD
 
         private bool _songHasHours;
         private string _songLengthTime;
+        private float _songLengthSpeed;
         private string _timeFormat;
 
         private bool _easterEggTriggered;
@@ -117,6 +118,7 @@ namespace YARG.Gameplay.HUD
         protected override void OnChartLoaded(SongChart chart)
         {
             _bandComboObject.SetActive(SettingsManager.Settings.BandComboTypeSetting.Value != BandComboType.Off);
+            TempoDisplay.AddBelow(_songTimer.transform.parent, GameManager, chart.SyncTrack);
         }
 
         protected override void OnSongStarted()
@@ -125,7 +127,7 @@ namespace YARG.Gameplay.HUD
 
             _songHasHours = timeSpan.TotalHours >= 1.0;
             _timeFormat = _songHasHours ? TIME_FORMAT_HOURS : TIME_FORMAT;
-            _songLengthTime = timeSpan.ToString(_timeFormat);
+            UpdateSongLengthTime();
 
             _timeFormat = SettingsManager.Settings.SongTimeOnScoreBox.Value switch
             {
@@ -192,6 +194,13 @@ namespace YARG.Gameplay.HUD
                 return;
             }
 
+            // The song takes longer when it's slowed down along the way
+            if (!Mathf.Approximately(_songLengthSpeed, GameManager.SongSpeed))
+            {
+                UpdateSongLengthTime();
+                _displayedCountUpSeconds = -1;
+            }
+
             var countUpSeconds = (int) time;
             var countDownSeconds = (int) (length - time);
             if (countUpSeconds != _displayedCountUpSeconds || countDownSeconds != _displayedCountDownSeconds)
@@ -202,6 +211,13 @@ namespace YARG.Gameplay.HUD
                 _displayedCountUpSeconds = countUpSeconds;
                 _displayedCountDownSeconds = countDownSeconds;
             }
+        }
+
+        private void UpdateSongLengthTime()
+        {
+            _songLengthSpeed = GameManager.SongSpeed;
+            _songLengthTime = TimeSpan.FromSeconds(GameManager.SongLength / _songLengthSpeed)
+                .ToString(_songHasHours ? TIME_FORMAT_HOURS : TIME_FORMAT);
         }
 
         private void UpdateBandMultiplier()

@@ -424,6 +424,17 @@ namespace YARG.Gameplay
             return _mixer.GetSampleData(buffer);
         }
 
+        /// <summary>
+        /// Changes the speed while the song is paused. It's kept when the song is started again.
+        /// </summary>
+        public void ChangeSongSpeedFromPause(float speed)
+        {
+            SetSongSpeed(speed);
+            GlobalVariables.State.SongSpeed = SongSpeed;
+            GlobalVariables.State.SongSpeedChanged = true;
+            ReplaySaveInhibited = true;
+        }
+
         public void AdjustSongSpeed(float deltaSpeed)
         {
             _songRunner.AdjustSongSpeed(deltaSpeed);
@@ -448,10 +459,11 @@ namespace YARG.Gameplay
 
             _appliedSongSpeed = speed;
 
-            // Only scale the player speed in practice.
-            if (IsPractice && _players != null)
+            // In a replay, the players keep the speed that the song was played at.
+            if (!IsReplay && _players != null)
             {
-                float engineSpeed = speed >= 1 ? speed : 1;
+                // Practicing slowly doesn't make the hit window smaller
+                float engineSpeed = IsPractice ? Mathf.Max(speed, 1) : speed;
                 foreach (var player in _players)
                 {
                     player.BaseEngine.SetSpeed(engineSpeed);
@@ -780,7 +792,8 @@ namespace YARG.Gameplay
 
         private void RecordScores(ReplayInfo replayInfo)
         {
-            if (!ScoreContainer.IsBandScoreValid(SongSpeed, ActivePlayers.Select(player => player.Player)))
+            if (GlobalVariables.State.SongSpeedChanged ||
+                !ScoreContainer.IsBandScoreValid(SongSpeed, ActivePlayers.Select(player => player.Player)))
             {
                 return;
             }

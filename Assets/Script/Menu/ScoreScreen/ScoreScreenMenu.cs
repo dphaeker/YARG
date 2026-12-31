@@ -137,7 +137,8 @@ namespace YARG.Menu.ScoreScreen
             var isReplay = GlobalVariables.State.IsReplay;
             var songSpeed = GlobalVariables.State.SongSpeed;
             var players = scoreScreenStats.PlayerScores.Select(static card => card.Player);
-            if (!isReplay && !ScoreContainer.IsBandScoreValid(songSpeed, players))
+            if (!isReplay && (GlobalVariables.State.SongSpeedChanged ||
+                !ScoreContainer.IsBandScoreValid(songSpeed, players)))
             {
                 var text = Localize.Key("Menu.ScoreScreen.BandScoreNotSaved");
                 _scoreStatusPill.SetValues(text,

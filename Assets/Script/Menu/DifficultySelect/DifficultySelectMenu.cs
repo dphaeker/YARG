@@ -1,8 +1,11 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Cysharp.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using YARG.Core.Logging;
 using YARG.Core.Song;
 using YARG.Core.Utility;
 using YARG.Helpers;
@@ -46,6 +49,52 @@ namespace YARG.Menu.DifficultySelect
         [SerializeField]
         private TextMeshProUGUI _headerText;
 
+        private double _tempo;
+
+        private void Awake()
+        {
+            _speedInput.onValueChanged.AddListener(_ => ShowTempo());
+        }
+
+        private async UniTaskVoid LoadTempo(SongEntry song)
+        {
+            _tempo = 0;
+            ShowTempo();
+
+            double tempo = 0;
+            try
+            {
+                await UniTask.RunOnThreadPool(() =>
+                {
+                    var chart = song.LoadChart();
+                    if (chart != null)
+                    {
+                        tempo = SongTempo.GetMain(chart.SyncTrack, chart.GetEndTime());
+                    }
+                });
+            }
+            catch (Exception e)
+            {
+                YargLogger.LogException(e, "Failed to read the tempo of the song!");
+            }
+
+            // The song may have been closed or changed in the meantime
+            if (this == null || GlobalVariables.State.CurrentSong != song)
+            {
+                return;
+            }
+
+            _tempo = tempo;
+            ShowTempo();
+        }
+
+        private void ShowTempo()
+        {
+            float speed = ParseSpeedPercent(_speedInput.text) / 100f;
+            string artist = GlobalVariables.State.CurrentSong.Artist;
+            _artistText.text = _tempo > 0 ? $"{artist}   <color=white>{_tempo * speed:0} BPM</color>" : artist;
+        }
+
         private void OnEnable()
         {
             var state = GlobalVariables.State;
@@ -58,8 +107,9 @@ namespace YARG.Menu.DifficultySelect
             int speedPercent = Mathf.RoundToInt(_songSpeed * 100f);
             _speedInput.text = $"{speedPercent}%";
 
+            LoadTempo(song).Forget();
+
             _songTitleText.text = song.Name;
-            _artistText.text = song.Artist;
             _loadingPhrase.text = RichTextUtils.StripRichTextTags(song.LoadingPhrase, RichTextTags.BadTags | RichTextTags.Subscript | RichTextTags.Superscript);
 
             _sourceIcon.sprite = SongSources.SourceToIcon(song.Source);

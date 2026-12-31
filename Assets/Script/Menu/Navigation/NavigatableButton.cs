@@ -26,6 +26,28 @@ namespace YARG.Menu.Navigation
             _onClick.RemoveAllListeners();
         }
 
+        /// <summary>
+        /// Replaces everything the button does, including what was set up in the prefab.
+        /// </summary>
+        public void ReplaceOnClick(UnityAction action)
+        {
+            _onClick = new Button.ButtonClickedEvent();
+            _onClick.AddListener(action);
+        }
+
+        public bool Calls(string methodName)
+        {
+            for (int i = 0; i < _onClick.GetPersistentEventCount(); i++)
+            {
+                if (_onClick.GetPersistentMethodName(i) == methodName)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public void SetOnClickEvent(UnityAction a)
         {
             _onClick.RemoveAllListeners();

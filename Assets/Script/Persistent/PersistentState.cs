@@ -22,6 +22,11 @@ namespace YARG
 
         public float SongSpeed;
 
+        /// <summary>
+        /// Whether the speed was changed in the middle of the song. Its score and replay aren't saved then.
+        /// </summary>
+        public bool SongSpeedChanged;
+
         // Non-null when the current song was started from a career (see CareerContext).
         public CareerContext CurrentCareer;
 

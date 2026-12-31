@@ -1625,6 +1625,10 @@
                     "Disable": "Disable Venue Post Processing"
                 },
                 "Calibration": "Calibration Settings"
+            },
+            "Speed": {
+                "Slower": "Slower ({0})",
+                "Faster": "Faster ({0})"
             }
         }
     },

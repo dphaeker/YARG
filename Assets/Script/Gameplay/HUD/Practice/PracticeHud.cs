@@ -7,6 +7,7 @@ using YARG.Assets.Script.Helpers;
 using YARG.Core;
 using YARG.Core.Chart;
 using YARG.Core.Input;
+using YARG.Helpers;
 using YARG.Menu.Data;
 using YARG.Menu.Navigation;
 using YARG.Menu.Persistent;
@@ -46,6 +47,7 @@ namespace YARG.Gameplay.HUD
         public event Action GuidePitchToggleRequested;
 
         private float _speed;
+        private double _bpm;
         private float _percentHit;
         private float _bestPercentHit;
 
@@ -90,7 +92,8 @@ namespace YARG.Gameplay.HUD
                 return;
             }
 
-            _speedPercentText.SetTextFormat("{0:0}%", GameManager.SongSpeed * 100f);
+            _bpm = SongTempo.GetSteady(GameManager.Chart.SyncTrack, GameManager.SongTime, GameManager.SongSpeed, _bpm);
+            _speedPercentText.SetTextFormat("<nobr>{0:0}% <size=70%>{1:0} BPM</size></nobr>", GameManager.SongSpeed * 100f, _bpm);
 
             int notesHit = 0;
             int totalNotes = 0;

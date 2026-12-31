@@ -38,6 +38,10 @@ The Real Guitar instrument for lead, rhythm and bass, the highway with strings a
 - Up to four players can have a page at the same time, and anyone else keeps their highway next to it.
 - Each player picks this on their own card while getting a song ready, or in the settings.
 
+### Tempo and speed
+- The BPM is shown while getting a song ready, while playing (under the time), and in practice mode. It follows the song speed.
+- The song can be slowed down or sped up in the middle of a song, with Slower and Faster in the pause menu. The pitch stays the same. After such a change, the score and the replay aren't saved.
+
 ### Microphone and sound
 - Each player can keep or remove the original recording of their own instrument, on their card or in the settings.
 - The recorded drums keep playing when the drummer misses or stops.

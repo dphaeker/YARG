@@ -17,6 +17,12 @@ namespace YARG.Gameplay.HUD
         protected override void GameplayAwake()
         {
             PauseMenuManager = FindAnyObjectByType<PauseMenuManager>();
+
+            // Replays have their own speed control
+            if (!GlobalVariables.State.IsReplay)
+            {
+                PauseSpeedButtons.AddTo(this, GameManager);
+            }
         }
 
         protected virtual void OnEnable()
