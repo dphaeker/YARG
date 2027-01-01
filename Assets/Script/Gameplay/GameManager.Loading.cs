@@ -228,7 +228,7 @@ namespace YARG.Gameplay
             });
 
             _metronomeScheduler = new MetronomeScheduler(_mixer);
-            _metronomeScheduler.Schedule(_songRunner, Chart.SyncTrack, SongLength);
+            _metronomeScheduler.Schedule(_songRunner, Chart, SongLength);
 
             _crowdClapScheduler = new CrowdClapScheduler(_mixer);
             _crowdClapScheduler.Schedule(_songRunner, Chart.SyncTrack, Chart.CrowdEvents,
@@ -322,6 +322,9 @@ namespace YARG.Gameplay
 
             // Real guitar and bass: tune up (and prove the guitar is heard) before the song gets going
             YARG.Gameplay.HUD.RealGuitarTuner.ShowIfNeeded(this, _players);
+
+            // Practice charts: cover the notes where the drummer keeps time alone
+            YARG.Gameplay.HUD.PlayAlone.Create(this, Chart);
         }
 
         private void ApplySampleNormalization()

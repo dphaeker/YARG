@@ -40,7 +40,7 @@ namespace YARG.Gameplay
         /// <summary>
         /// Schedules metronome hits for the song and begins responding to metronome settings.
         /// </summary>
-        public void Schedule(SongRunner songRunner, SyncTrack sync, double songLength)
+        public void Schedule(SongRunner songRunner, SongChart chart, double songLength)
         {
             if (_disposed)
             {
@@ -51,7 +51,7 @@ namespace YARG.Gameplay
                 throw new InvalidOperationException("Metronome has already been scheduled.");
             }
 
-            CacheChartTimes(sync, songLength, out _hiChartTimes, out _loChartTimes);
+            CacheChartTimes(chart, songLength, out _hiChartTimes, out _loChartTimes);
             RemapHits(songRunner);
             CreateChannels(SettingsManager.Settings.MetronomeSound.Value);
             SettingsManager.Settings.MetronomeSound.OnChange += OnSoundChanged;
@@ -82,13 +82,19 @@ namespace YARG.Gameplay
 
         // Which beatlines are hi/lo hits depends only on the chart and songLength, never on the
         // offset, so this only needs to run once (in Schedule()) instead of on every Reschedule().
-        private static void CacheChartTimes(SyncTrack sync, double songLength,
+        private static void CacheChartTimes(SongChart chart, double songLength,
             out double[] hiChartTimes, out double[] loChartTimes)
         {
             var hi = new List<double>();
             var lo = new List<double>();
-            foreach (var beatline in sync.Beatlines)
+            var alone = HUD.PlayAlone.GetStretches(chart.GlobalEvents);
+            foreach (var beatline in chart.SyncTrack.Beatlines)
             {
+                if (HUD.PlayAlone.IsSilent(chart.GlobalEvents, alone, beatline.Time))
+                {
+                    continue;
+                }
+
                 if (beatline.Time > songLength)
                 {
                     break;

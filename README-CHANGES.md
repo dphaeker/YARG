@@ -31,6 +31,7 @@ The Real Guitar instrument for lead, rhythm and bass, the highway with strings a
 - Roland kits work without setting up each pad, and any zone of a tom, crash or hi-hat counts as that drum.
 - When binding a kit, you can click a drum and then hit its pad, in any order.
 - Pads no longer change the speed or restart the section in practice mode.
+- Practice charts can hide the notes for a few bars, so the drummer keeps time alone (`[play_alone]` and `[play_together]` in the EVENTS track). `[own_click]` turns off the built-in metronome for that chart.
 
 ### Tab and sheet music
 - Guitar and bass can be shown as tab or as sheet music instead of a highway, with bends, slides, hammer-ons, pull-offs, palm mutes and harmonics.
